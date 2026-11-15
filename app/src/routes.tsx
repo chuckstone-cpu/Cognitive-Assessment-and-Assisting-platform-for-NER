@@ -1,4 +1,5 @@
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, Link } from "react-router-dom";
+import { AssetsPage } from "@/features/dev";
 
 // Task A0 only: a setup check page. Task A3 replaces it with the role picker,
 // and from then on every Assamese string comes from the pack through t().
@@ -11,8 +12,14 @@ function SetupPage() {
       <p data-testid="as-line" lang="as" className="text-[40px] font-bold">
         সোঁৱৰণী: মনত ৰখাৰ সংগী
       </p>
+      <Link to="/dev/assets" className="text-[20px] font-bold text-info underline">
+        Asset review gallery
+      </Link>
     </main>
   );
 }
 
-export const router = createBrowserRouter([{ path: "/", element: <SetupPage /> }]);
+export const router = createBrowserRouter([
+  { path: "/", element: <SetupPage /> },
+  { path: "/dev/assets", element: <AssetsPage /> },
+]);

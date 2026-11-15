@@ -7,6 +7,9 @@
 /* 01_BUILD_SPEC section 6.2: Latin uses Atkinson, Assamese falls through to Noto Sans Bengali. */
 body {
   font-family: var(--font-latin), var(--font-as);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font-size: 16px;
 }
 
 [lang="as"] {

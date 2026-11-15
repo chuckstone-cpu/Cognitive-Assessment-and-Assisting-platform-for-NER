@@ -1,1 +1,1 @@
-export {};
+export { AssetsPage } from "./AssetsPage";

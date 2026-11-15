@@ -1,6 +1,26 @@
-/* 01_BUILD_SPEC section 6.1. Task A0 defines only the two font tokens;
-   the colour, radius, shadow and space tokens are added in task A2. */
+/* 01_BUILD_SPEC section 6.1, copied exactly. Do not add colours here. */
 :root {
+  /* Assam pack theme */
+  --c-primary:    #B3191F;  /* gamosa red: primary buttons, active states, border motif */
+  --c-primary-ink:#FFFFFF;
+  --c-surface:    #FBF7EF;  /* unbleached cotton: page background */
+  --c-card:       #FFFFFF;
+  --c-line:       #E6DDCB;  /* hairlines, card borders */
+  --c-accent:     #C8962E;  /* muga gold: rewards, highlights. Never as text on light */
+  --c-accent-soft:#F6E9C9;
+  --c-positive:   #2F6B3A;  /* tea green: correct, done, safe */
+  --c-positive-soft:#E3F0E2;
+  --c-info:       #1F5E7A;  /* Brahmaputra blue: clinic, links, neutral info */
+  --c-info-soft:  #E1EEF3;
+  --c-warn:       #9A5B00;  /* amber-brown: alerts that need attention */
+  --c-warn-soft:  #FBEBCF;
+  --c-ink:        #1E1A17;  /* body text */
+  --c-ink-soft:   #5C534B;  /* secondary text */
+
+  --radius-s: 10px; --radius-m: 16px; --radius-l: 24px;
+  --shadow-card: 0 1px 2px rgba(30,26,23,.06), 0 6px 20px rgba(30,26,23,.07);
+  --space: 8px;             /* use multiples: 8 16 24 32 48 64 */
+
   --font-as: "Noto Sans Bengali", system-ui, sans-serif;
   --font-latin: "Atkinson Hyperlegible", system-ui, sans-serif;
 }

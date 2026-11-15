@@ -7,8 +7,13 @@ import { defineConfig } from "vite";
 export default defineConfig({
   plugins: [react()],
   resolve: {
-    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+    alias: {
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
+      // Pack source content (manifests) lives outside app/, in <repo>/content.
+      "@content": fileURLToPath(new URL("../content", import.meta.url)),
+    },
   },
+  server: { fs: { allow: [".."] } },
   test: {
     environment: "node",
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
