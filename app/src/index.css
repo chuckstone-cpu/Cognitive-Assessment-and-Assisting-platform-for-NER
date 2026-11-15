@@ -1,0 +1,14 @@
+@import "./design/tokens.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 01_BUILD_SPEC section 6.2: Latin uses Atkinson, Assamese falls through to Noto Sans Bengali. */
+body {
+  font-family: var(--font-latin), var(--font-as);
+}
+
+[lang="as"] {
+  line-height: 1.35;
+}

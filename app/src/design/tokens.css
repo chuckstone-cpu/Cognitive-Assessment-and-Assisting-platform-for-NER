@@ -1,0 +1,6 @@
+/* 01_BUILD_SPEC section 6.1. Task A0 defines only the two font tokens;
+   the colour, radius, shadow and space tokens are added in task A2. */
+:root {
+  --font-as: "Noto Sans Bengali", system-ui, sans-serif;
+  --font-latin: "Atkinson Hyperlegible", system-ui, sans-serif;
+}

@@ -1,0 +1,18 @@
+import { createBrowserRouter } from "react-router-dom";
+
+// Task A0 only: a setup check page. Task A3 replaces it with the role picker,
+// and from then on every Assamese string comes from the pack through t().
+function SetupPage() {
+  return (
+    <main className="flex min-h-screen flex-col items-center justify-center gap-6 p-8">
+      <p data-testid="latin-line" className="text-[40px] font-bold">
+        Xoworoni setup OK
+      </p>
+      <p data-testid="as-line" lang="as" className="text-[40px] font-bold">
+        সোঁৱৰণী: মনত ৰখাৰ সংগী
+      </p>
+    </main>
+  );
+}
+
+export const router = createBrowserRouter([{ path: "/", element: <SetupPage /> }]);
