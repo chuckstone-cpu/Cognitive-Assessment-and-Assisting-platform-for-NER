@@ -1,1 +1,1 @@
-export {};
+export { PatientPlaceholder } from "./PatientPlaceholder";

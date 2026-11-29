@@ -3,7 +3,11 @@
 // Opens the routes listed for the task and saves PNGs to <repo>/reports/<task id>/.
 // It starts its own Vite dev server unless SHOTS_BASE_URL is set.
 //
-// A shot is: { name, path, width?, height?, fullPage?, fonts? }
+// A shot is: { name, path, width?, height?, scale?, clip?, selector?, before?, fullPage?, fonts?, sliceHeight?, report? }
+//   scale: device pixel ratio (2 for a 2x zoom shot); clip: { x, y, width, height } in CSS px
+//   selector: screenshot just this element; before: async (page) => {} run before the shutter
+//   sliceHeight: save the full page as numbered pieces of this height (name-01.png, ...)
+//   report: a function run in the page; whatever it returns is printed
 //   fonts: CSS selectors. For each, the script prints the computed font-family and the
 //          fonts the browser really used to draw the text (from the DevTools protocol).
 
@@ -14,8 +18,113 @@ import { chromium } from "playwright";
 
 const DEFAULT_SIZE = { width: 1280, height: 800 };
 
+const CATEGORIES = ["object", "food", "animal", "place", "scene", "festival", "hazard", "pattern"];
+
+// Runs in the page: counts what the asset gallery shows.
+const galleryReport = () => ({
+  cells: document.querySelectorAll("[data-asset]").length,
+  filesOk: document.querySelectorAll('[data-file-state="ok"]').length,
+  flaggedMissingOrUnder20kB: [...document.querySelectorAll("[data-bad]")].map((e) => e.dataset.asset),
+  missingBoxes: [...document.querySelectorAll("[data-missing]")].map((e) => e.dataset.packImage),
+  categories: [...document.querySelectorAll("[data-category]")].map((e) => e.querySelector("h2").textContent.trim()),
+  smallestFile: [...document.querySelectorAll("[data-asset]")]
+    .map((e) => [e.dataset.asset, e.querySelector("[data-file-size]").textContent])
+    .sort((a, b) => parseInt(a[1].split("·")[1]) - parseInt(b[1].split("·")[1]))[0],
+});
+
 const TASKS = {
   A0: [{ name: "home", path: "/", fonts: ['[data-testid="latin-line"]', '[data-testid="as-line"]'] }],
+  A1: [
+    { name: "assets-all", path: "/dev/assets", fullPage: true, report: galleryReport },
+    ...CATEGORIES.map((c) => ({ name: `assets-${c}`, path: `/dev/assets?category=${c}`, fullPage: true, report: galleryReport })),
+    { name: "assets-self-test", path: "/dev/assets?category=pattern", selector: "[data-self-test]" },
+    { name: "sheet", path: "/dev/assets?view=sheet", sliceHeight: 920 },
+  ],
+  A2: [
+    { name: "components", path: "/dev/components", fullPage: true },
+    { name: "gamosa-border-2x", path: "/dev/components", scale: 2, clip: { x: 0, y: 0, width: 1280, height: 60 } },
+    { name: "gamosa-border-2x-left-end", path: "/dev/components", scale: 2, clip: { x: 0, y: 0, width: 200, height: 40 } },
+    { name: "gamosa-border-2x-right-end", path: "/dev/components", scale: 2, clip: { x: 1080, y: 0, width: 200, height: 40 } },
+    { name: "patient-sample-1280x800", path: "/dev/components/patient-sample" },
+    { name: "patient-sample-1024x600", path: "/dev/components/patient-sample", width: 1024, height: 600 },
+    {
+      name: "patient-sample-selected-and-pressed",
+      path: "/dev/components/patient-sample",
+      before: async (page) => {
+        await page.waitForTimeout(600);
+        await page.locator("[data-choice]").nth(1).click();
+        await page.waitForTimeout(700);
+        const b = await page.locator("[data-choice]").nth(2).boundingBox();
+        await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+        await page.mouse.down();
+        await page.waitForTimeout(300);
+      },
+    },
+    {
+      name: "dialog",
+      path: "/dev/components",
+      before: async (page) => {
+        await page.getByText("Open dialog").click();
+        await page.waitForTimeout(300);
+      },
+    },
+  ],
+  A3: [
+    { name: "home-as", path: "/" },
+    {
+      name: "home-en-after-reload",
+      path: "/",
+      // Switches to English, lists any visible string that did not change, then reloads to prove the choice is kept.
+      before: async (page) => {
+        const texts = () =>
+          page.evaluate(() => {
+            const out = [];
+            const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            for (let n = w.nextNode(); n; n = w.nextNode()) {
+              const t = n.nodeValue.trim();
+              if (t && n.parentElement.offsetParent !== null) out.push(t);
+            }
+            return out;
+          });
+        const as = await texts();
+        await page.locator('[data-lang-toggle] button[lang="en"]').click();
+        await page.waitForTimeout(200);
+        const en = await texts();
+        await page.reload({ waitUntil: "networkidle" });
+        await page.evaluate(() => document.fonts.ready);
+        return {
+          stringsOnPage: as.length,
+          unchangedAfterToggle: as.filter((t, i) => en[i] === t),
+          htmlLangAfterReload: await page.evaluate(() => document.documentElement.lang),
+          storedChoice: await page.evaluate(() => localStorage.getItem("xoworoni.lang")),
+        };
+      },
+    },
+    {
+      name: "credits-dialog",
+      path: "/",
+      before: async (page) => {
+        await page.locator("[data-role-picker] footer button").first().click();
+        await page.waitForTimeout(300);
+        return page.evaluate(() => {
+          const rows = [...document.querySelectorAll("[data-credit]")];
+          return {
+            rows: rows.length,
+            withAuthor: rows.filter((r) => r.children[1].textContent.trim()).length,
+            withLicence: rows.filter((r) => r.children[2].textContent.trim()).length,
+            withSourceLink: rows.filter((r) => r.children[3].querySelector("a[href^='https://commons.wikimedia.org/']")).length,
+          };
+        });
+      },
+    },
+    ...[
+      "/p", "/p/session", "/p/done", "/p/album",
+      "/g/onboarding", "/g", "/g/album", "/g/learn", "/g/learn/L1", "/g/consent",
+      "/a", "/a/patient/dhiren", "/a/sync", "/c", "/c/patient/dhiren",
+      "/dev/assets", "/dev/components", "/dev/console", "/no-such-page",
+    ].map((p) => ({ name: `route${p.replaceAll("/", "_")}`, path: p })),
+    ...["/p", "/p/session", "/p/done", "/p/album"].map((p) => ({ name: `route${p.replaceAll("/", "_")}-1024x600`, path: p, width: 1024, height: 600 })),
+  ],
 };
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -58,7 +167,7 @@ let problems = 0;
 try {
   for (const shot of TASKS[taskId]) {
     const size = { width: shot.width ?? DEFAULT_SIZE.width, height: shot.height ?? DEFAULT_SIZE.height };
-    const context = await browser.newContext({ viewport: size, deviceScaleFactor: 1 });
+    const context = await browser.newContext({ viewport: size, deviceScaleFactor: shot.scale ?? 1 });
     const page = await context.newPage();
     const errors = [];
     page.on("console", (msg) => msg.type() === "error" && errors.push(msg.text()));
@@ -66,10 +175,40 @@ try {
 
     await page.goto(server.baseUrl + shot.path, { waitUntil: "networkidle" });
     await page.evaluate(() => document.fonts.ready);
+    // Lazy pictures below the fold would otherwise be blank in a full-page shot.
+    await page.evaluate(() => document.querySelectorAll('img[loading="lazy"]').forEach((i) => (i.loading = "eager")));
+    // Every picture decoded and every file check finished before the shutter.
+    await page.waitForFunction(
+      () => [...document.images].every((i) => i.complete) && !document.querySelector('[data-file-state="loading"]'),
+      null,
+      { timeout: 120_000 },
+    );
 
-    const file = path.join(outDir, `${shot.name}.png`);
-    await page.screenshot({ path: file, fullPage: shot.fullPage ?? false });
-    console.log(`saved ${path.relative(repoDir, file).replaceAll("\\", "/")}  (${shot.path} at ${size.width}x${size.height})`);
+    if (shot.before) {
+      const found = await shot.before(page);
+      if (found !== undefined) console.log(`  before: ${JSON.stringify(found)}`);
+    }
+
+    const rel = (f) => path.relative(repoDir, f).replaceAll("\\", "/");
+    if (shot.sliceHeight) {
+      const total = await page.evaluate(() => document.documentElement.scrollHeight);
+      const count = Math.ceil(total / shot.sliceHeight);
+      for (let i = 0; i < count; i++) {
+        const file = path.join(outDir, `${shot.name}-${String(i + 1).padStart(2, "0")}.png`);
+        const y = i * shot.sliceHeight;
+        await page.screenshot({ path: file, fullPage: true, clip: { x: 0, y, width: size.width, height: Math.min(shot.sliceHeight, total - y) } });
+        console.log(`saved ${rel(file)}  (${shot.path}, piece ${i + 1} of ${count})`);
+      }
+    } else if (shot.selector) {
+      const file = path.join(outDir, `${shot.name}.png`);
+      await page.locator(shot.selector).screenshot({ path: file });
+      console.log(`saved ${rel(file)}  (${shot.path}, element ${shot.selector})`);
+    } else {
+      const file = path.join(outDir, `${shot.name}.png`);
+      await page.screenshot({ path: file, fullPage: shot.fullPage ?? false, ...(shot.clip ? { clip: shot.clip } : {}) });
+      console.log(`saved ${rel(file)}  (${shot.path} at ${size.width}x${size.height}${shot.fullPage ? ", full page" : ""})`);
+    }
+    if (shot.report) console.log(`  report: ${JSON.stringify(await page.evaluate(shot.report))}`);
 
     for (const selector of shot.fonts ?? []) {
       const { computed, used } = await usedFonts(page, selector);

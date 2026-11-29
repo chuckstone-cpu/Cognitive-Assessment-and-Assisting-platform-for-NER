@@ -7,8 +7,92 @@
 /* 01_BUILD_SPEC section 6.2: Latin uses Atkinson, Assamese falls through to Noto Sans Bengali. */
 body {
   font-family: var(--font-latin), var(--font-as);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font-size: 16px;
+  line-height: 1.35;
+  overscroll-behavior: none;
 }
 
 [lang="as"] {
   line-height: 1.35;
+}
+
+/* Type scale (section 6.2). Patient small text is 24px, not 20px: rule X1 of the elderly guidelines wins. */
+@layer components {
+  .p-title { font-size: 40px; font-weight: 700; line-height: 1.35; }
+  .p-instruction { font-size: 32px; font-weight: 600; line-height: 1.35; }
+  .p-label { font-size: 28px; font-weight: 600; line-height: 1.35; }
+  .p-body { font-size: 24px; font-weight: 400; line-height: 1.35; }
+
+  .r-title { font-size: 28px; font-weight: 700; line-height: 1.35; }
+  .r-big { font-size: 20px; font-weight: 600; line-height: 1.35; }
+  .r-body { font-size: 16px; font-weight: 400; line-height: 1.35; }
+  .r-small { font-size: 13px; font-weight: 400; line-height: 1.35; }
+}
+
+/* Width of a BigChoice tile: 270px, or 190px on short screens such as 1024x600 (rule T1 allows 176px there). */
+:root {
+  --choice-w: 270px;
+}
+@media (max-height: 700px) {
+  :root {
+    --choice-w: 190px;
+  }
+}
+
+/* Every pressable control (design/usePress.ts). */
+.press {
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 200ms ease-out, filter 200ms ease-out, box-shadow 200ms ease-out;
+}
+.press[data-selected="true"] {
+  transform: scale(1.04);
+}
+.press[data-pressed="true"] {
+  transform: scale(0.98);
+  filter: brightness(0.9);
+}
+.press:focus-visible {
+  outline: 3px solid var(--c-info);
+  outline-offset: 3px;
+}
+
+/* Patient area: rule T8 pressed look, rule T11 browser gestures blocked. */
+.patient-area {
+  touch-action: none;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.patient-area img {
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+.patient-area .press[data-pressed="true"] {
+  transform: scale(0.97);
+  filter: none;
+  outline: 6px solid var(--c-ink);
+  outline-offset: 0;
+}
+
+@keyframes speak-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 var(--c-accent); }
+  50% { box-shadow: 0 0 0 10px var(--c-accent-soft); }
+}
+.speaking {
+  animation: speak-pulse 1600ms ease-in-out infinite;
+}
+
+/* Rule M6: honour reduced motion by removing motion entirely. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }
