@@ -7,6 +7,9 @@ export type * from "./types";
 // Adding a state means adding one entry here (task D1).
 const packs: Record<string, Pack> = { [assamPack.id]: assamPack };
 
+/** The pack the app starts with. */
+export const defaultPack: Pack = assamPack;
+
 interface PackState {
   packId: string;
   setPackId: (id: string) => void;

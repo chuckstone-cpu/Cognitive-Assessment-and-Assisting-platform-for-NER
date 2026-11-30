@@ -125,6 +125,50 @@ const TASKS = {
     ].map((p) => ({ name: `route${p.replaceAll("/", "_")}`, path: p })),
     ...["/p", "/p/session", "/p/done", "/p/album"].map((p) => ({ name: `route${p.replaceAll("/", "_")}-1024x600`, path: p, width: 1024, height: 600 })),
   ],
+  A4: [{ name: "console", path: "/dev/console", fullPage: true }],
+  A5: [
+    { name: "p-home", path: "/p?state=home" },
+    { name: "p-home-1024x600", path: "/p?state=home", width: 1024, height: 600 },
+    { name: "p-home-done-today", path: "/p?state=done-today" },
+    ...["morning", "midday", "evening"].map((t) => ({
+      name: `p-home-${t}`,
+      path: "/p?state=home",
+      before: async (page) => {
+        await page.evaluate((tod) => {
+          const raw = localStorage.getItem("xoworoni.demo");
+          const cur = raw ? JSON.parse(raw) : { state: {}, version: 0 };
+          cur.state.timeOfDay = tod;
+          localStorage.setItem("xoworoni.demo", JSON.stringify(cur));
+        }, t);
+        await page.reload({ waitUntil: "networkidle" });
+        await page.waitForSelector("[data-home-picture]");
+        await page.waitForTimeout(500);
+        return page.locator("[data-home-picture]").getAttribute("data-home-picture");
+      },
+    })),
+    ...["teach1", "teach2", "teach3", "family"].map((s) => ({ name: `p-${s}`, path: `/p?state=${s}` })),
+    { name: "intro-body", path: "/p/session?state=intro-body" },
+    { name: "intro-body-1024x600", path: "/p/session?state=intro-body", width: 1024, height: 600 },
+    { name: "play-body-placeholder", path: "/p/session?state=play-body" },
+    { name: "outro-body", path: "/p/session?state=outro-body" },
+    { name: "outro-body-1024x600", path: "/p/session?state=outro-body", width: 1024, height: 600 },
+    { name: "leave", path: "/p/session?state=leave" },
+    { name: "rest", path: "/p/session?state=rest" },
+    { name: "rest-1024x600", path: "/p/session?state=rest", width: 1024, height: 600 },
+    { name: "p-done", path: "/p/done" },
+    { name: "p-done-1024x600", path: "/p/done", width: 1024, height: 600 },
+  ],
+  A6: [
+    { name: "learn-single", path: "/p/session?state=learn-show" },
+    { name: "learn-single-1024x600", path: "/p/session?state=learn-show", width: 1024, height: 600 },
+    { name: "learn-all-four", path: "/p/session?state=learn-all" },
+    { name: "learn-all-four-1024x600", path: "/p/session?state=learn-all", width: 1024, height: 600 },
+    { name: "recall-empty", path: "/p/session?state=recall" },
+    { name: "recall-three-selected", path: "/p/session?state=recall-3" },
+    { name: "recall-empty-1024x600-page1", path: "/p/session?state=recall", width: 1024, height: 600 },
+    { name: "recall-three-selected-1024x600-page1", path: "/p/session?state=recall-3", width: 1024, height: 600 },
+    { name: "recall-S3-three-selected", path: "/p/session?state=recall-3&set=S3" },
+  ],
 };
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -174,6 +218,15 @@ try {
     page.on("pageerror", (err) => errors.push(String(err)));
 
     await page.goto(server.baseUrl + shot.path, { waitUntil: "networkidle" });
+    // Patient screens appear once the (first-run seeded) database has answered.
+    if (shot.path.startsWith("/p")) {
+      await page.waitForFunction(() => [...document.querySelectorAll("[data-patient-shell]")].some((e) => e.checkVisibility()), null, { timeout: 30_000 });
+      await page.waitForTimeout(700);
+    }
+    if (shot.path.startsWith("/dev/console")) {
+      await page.waitForFunction(() => document.querySelector('[data-count="patients"]')?.textContent === "5", null, { timeout: 30_000 });
+      await page.waitForSelector("[data-summary-row]");
+    }
     await page.evaluate(() => document.fonts.ready);
     // Lazy pictures below the fold would otherwise be blank in a full-page shot.
     await page.evaluate(() => document.querySelectorAll('img[loading="lazy"]').forEach((i) => (i.loading = "eager")));

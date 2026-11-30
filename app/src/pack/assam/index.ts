@@ -1,6 +1,8 @@
 import manifest from "@content/packs/assam/assets-manifest.json";
 import type { Pack, PackAsset } from "@/pack/types";
 import { iconItems } from "./iconItems";
+import { demoPeople } from "./people";
+import { memorySets } from "./sets";
 import { strings } from "./strings";
 import { stringsExtra } from "./stringsExtra";
 
@@ -22,7 +24,22 @@ export const assamPack: Pack = {
   assetOrder: assetList.map((a) => a.id),
   iconItems,
   strings: { ...stringsExtra, ...strings },
-  memorySets: [], // task A6
+  memorySets,
+  // Intro pictures. The docs name only the drum (dhol_pepa) and loom (taat_xaal) pictures; the others were
+  // chosen from the manifest. highway is not used here because it carries a quality note (rule P2).
+  gamePictures: {
+    memory: { kind: "asset", id: "market" },
+    body: { kind: "icon", icon: "PersonStanding" },
+    praxis: { kind: "asset", id: "dhol_pepa" },
+    drawing: { kind: "asset", id: "taat_xaal" },
+    judgment: { kind: "asset", id: "bamboo_bridge" },
+    language: { kind: "asset", id: "rhino" },
+  },
+  rewardPicture: "kopou",
+  homePictures: { morning: "tea_cup", midday: "paddy_gold", evening: "brahmaputra" },
+  restPicture: "boat_sunset",
+  donePicture: "bihu_dance",
+  demo: demoPeople,
   judgmentScenarios: [], // task A7
   albums: [], // task A12
   lessons: [], // task A14

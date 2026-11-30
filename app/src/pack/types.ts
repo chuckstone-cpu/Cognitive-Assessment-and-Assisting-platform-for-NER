@@ -38,6 +38,39 @@ export interface MemorySet {
   theme: string;
   targets: string[];
   distractors: string[];
+  /** Easy band: distractors come from this other set, of a different category. */
+  easyDistractorsFrom: string;
+  /** The scored weekly-check set. Exactly one set has this. */
+  scored?: boolean;
+}
+
+export type GameId = "memory" | "body" | "praxis" | "drawing" | "judgment" | "language";
+
+export type PictureRef = { kind: "asset"; id: string } | { kind: "icon"; icon: string };
+
+export type Story = "steady" | "decline" | "voice" | "notPlaying" | "belowCutoff";
+export type SchoolingBand = "0-6" | "7+";
+
+/** A fictional demo patient (01_BUILD_SPEC section 10.2). */
+export interface DemoPatient {
+  id: string;
+  name: Record<Lang, string>;
+  firstName: Record<Lang, string>;
+  age: number;
+  sex: "female" | "male";
+  village: string;
+  district: string;
+  schooling: SchoolingBand;
+  story: Story;
+}
+
+export interface DemoPeople {
+  patients: DemoPatient[];
+  /** The patient the patient area opens for by default. */
+  defaultPatientId: string;
+  guardians: { id: string; patientId: string; name: string; relationship: string; phone: string }[];
+  asha: { id: string; name: Record<Lang, string>; firstName: Record<Lang, string> };
+  clinic: { id: string; name: string };
 }
 export interface ScenarioOption {
   label: Record<Lang, string>;
@@ -73,6 +106,17 @@ export interface Pack {
   iconItems: IconItem[];
   strings: Record<string, Record<Lang, string>>;
   memorySets: MemorySet[];
+  /** Picture on each game's intro panel. */
+  gamePictures: Record<GameId, PictureRef>;
+  /** The reward flower shown after each game (the state flower). */
+  rewardPicture: string;
+  /** Home-screen picture by part of day (01_BUILD_SPEC section 7.2). */
+  homePictures: Record<"morning" | "midday" | "evening", string>;
+  /** Calm photo on the rest screen (rule M4). */
+  restPicture: string;
+  /** Picture on the session-finished screen (section 7.4). */
+  donePicture: string;
+  demo: DemoPeople;
   judgmentScenarios: Scenario[];
   albums: Album[];
   lessons: Lesson[];

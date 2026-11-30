@@ -69,5 +69,7 @@ export function useSpeak() {
     const { text, lang } = tr(key, vars);
     speak({ packId: pack.id, key, text, lang });
   };
-  return { say, stop: stopSpeaking, speaking };
+  /** Speaks text that is not a pack string key, such as a picture label. key names a possible recording. */
+  const sayText = (key: string, text: string, lang: "as" | "en") => speak({ packId: pack.id, key, text, lang });
+  return { say, sayText, stop: stopSpeaking, speaking };
 }

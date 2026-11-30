@@ -1,5 +1,5 @@
 import { Check, House, Users, Volume2, type LucideIcon } from "lucide-react";
-import { useLayoutEffect, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { useLang, type Translated } from "@/i18n";
 import { usePack } from "@/pack";
 import { GamosaBorder } from "./brand";
@@ -38,18 +38,32 @@ export function HomeButton({ onPress, label }: { onPress?: () => void; label: st
  * One dot per game, no numbers (rule N3).
  * Done: filled green with a tick. Current: larger, red ring with a centre dot. Upcoming: hollow.
  */
-export function ProgressDots({ total = 6, done, current }: { total?: number; done: number; current?: number | null }) {
+export type DotState = "done" | "current" | "upcoming";
+
+export function ProgressDots({
+  total = 6,
+  done = 0,
+  current,
+  states,
+}: {
+  total?: number;
+  done?: number;
+  current?: number | null;
+  /** Per-dot states. Overrides done and current. */
+  states?: DotState[];
+}) {
+  const stateOf = (i: number): DotState => states?.[i] ?? (i < done ? "done" : i === current ? "current" : "upcoming");
   return (
     <div className="flex items-center gap-4" data-progress-dots aria-hidden>
-      {Array.from({ length: total }, (_, i) => {
-        if (i < done) {
+      {Array.from({ length: states?.length ?? total }, (_, i) => {
+        if (stateOf(i) === "done") {
           return (
             <span key={i} data-dot="done" className="flex h-8 w-8 items-center justify-center rounded-full bg-positive text-primary-ink">
               <Check size={20} strokeWidth={3.5} />
             </span>
           );
         }
-        if (i === current) {
+        if (stateOf(i) === "current") {
           return (
             <span key={i} data-dot="current" className="flex h-11 w-11 items-center justify-center rounded-full border-[5px] border-primary bg-card">
               <span className="h-3.5 w-3.5 rounded-full bg-primary" />
@@ -70,6 +84,10 @@ interface BigChoiceProps {
   label?: Translated;
   selected?: boolean;
   onPress?: () => void;
+  /** CSS width. Default var(--choice-w). */
+  width?: string;
+  /** Fixed picture height in px with a wide crop, for the eight-tile recall grid (rule P6). */
+  pictureHeight?: number;
 }
 
 /**
@@ -77,7 +95,7 @@ interface BigChoiceProps {
  * Selected is shown three ways: thick red border, a tick badge and slight enlargement (rule C3).
  * Width comes from --choice-w: 270px, or 190px on short screens such as 1024x600.
  */
-export function BigChoice({ assetId, icon: Icon, label, selected, onPress }: BigChoiceProps) {
+export function BigChoice({ assetId, icon: Icon, label, selected, onPress, width, pictureHeight }: BigChoiceProps) {
   const pack = usePack();
   const lang = useLang();
   const { pressProps, activate } = usePress(onPress);
@@ -101,11 +119,11 @@ export function BigChoice({ assetId, icon: Icon, label, selected, onPress }: Big
       data-selected={!!selected}
       {...pressProps}
       onKeyDown={onKeyDown}
-      style={{ width: "var(--choice-w)" }}
+      style={{ width: width ?? "var(--choice-w)" }}
       className={`press relative flex shrink-0 flex-col items-center rounded-large border-[3px] bg-card p-2 ${selected ? "border-primary shadow-[0_0_0_3px_var(--c-primary)]" : "border-ink"}`}
     >
       {assetId ? (
-        <PackImage id={assetId} size="tile" eager />
+        <PackImage id={assetId} size={pictureHeight ? "card" : "tile"} height={pictureHeight} eager />
       ) : (
         Icon && (
           <div className="flex aspect-square w-full items-center justify-center rounded-medium bg-accent-soft">
@@ -155,6 +173,9 @@ export function HelperStrip({ children }: { children: ReactNode }) {
   );
 }
 
+const IDLE_REPLAY_MS = 20_000;
+const IDLE_REST_MS = 60_000;
+
 interface PatientShellProps {
   /** Change this when the screen changes: the first 500ms of a new screen ignore all input (rule T6). */
   screenKey?: string;
@@ -164,12 +185,21 @@ interface PatientShellProps {
   speakLabel: string;
   onHome?: () => void;
   homeLabel: string;
-  progress?: { done: number; current?: number | null; total?: number };
+  progress?: { done?: number; current?: number | null; total?: number; states?: DotState[] };
   /** Contents of the helper strip. Leave out when the screen has no helper action. */
   helper?: ReactNode;
   /** The main action button. Always bottom-right (bottom-left in left-handed mode, rule L6). */
   action?: ReactNode;
   leftHanded?: boolean;
+  /**
+   * Rule M4. After 20 seconds with no touch the instruction is replayed once (through onSpeak).
+   * After 60 seconds onIdleRest is called, if given (inside a session it opens the rest screen).
+   */
+  onIdleRest?: () => void;
+  /** False while another screen covers this one: no idle replay, no rest. */
+  idleEnabled?: boolean;
+  /** What the 20-second idle replay calls. Defaults to onSpeak. */
+  onIdleReplay?: () => void;
   children?: ReactNode;
 }
 
@@ -182,6 +212,37 @@ export function PatientShell(props: PatientShellProps) {
   useLayoutEffect(() => {
     armScreenGuard();
   }, [props.screenKey]);
+
+  const speakRef = useRef(props.onIdleReplay ?? props.onSpeak);
+  const restRef = useRef(props.onIdleRest);
+  speakRef.current = props.onIdleReplay ?? props.onSpeak;
+  restRef.current = props.onIdleRest;
+  useEffect(() => {
+    if (props.idleEnabled === false) return;
+    let replayed = false;
+    let replayTimer: number | undefined;
+    let restTimer: number | undefined;
+    const arm = () => {
+      window.clearTimeout(replayTimer);
+      window.clearTimeout(restTimer);
+      replayTimer = window.setTimeout(() => {
+        if (!replayed) {
+          replayed = true;
+          speakRef.current?.();
+        }
+      }, IDLE_REPLAY_MS);
+      restTimer = window.setTimeout(() => restRef.current?.(), IDLE_REST_MS);
+    };
+    arm();
+    window.addEventListener("pointerdown", arm, true);
+    window.addEventListener("keydown", arm, true);
+    return () => {
+      window.clearTimeout(replayTimer);
+      window.clearTimeout(restTimer);
+      window.removeEventListener("pointerdown", arm, true);
+      window.removeEventListener("keydown", arm, true);
+    };
+  }, [props.screenKey, props.idleEnabled]);
 
   return (
     <PatientModeContext.Provider value={true}>
@@ -211,5 +272,23 @@ export function PatientShell(props: PatientShellProps) {
         </footer>
       </div>
     </PatientModeContext.Provider>
+  );
+}
+
+/** The reward flowers earned so far (rule F2): the pack's flower photo in a muga-gold ring. Not a target. */
+export function FlowerRow({ count, size = 72 }: { count: number; size?: number }) {
+  const pack = usePack();
+  return (
+    <div className="flex items-center gap-3" data-flowers={count} aria-hidden>
+      {Array.from({ length: count }, (_, i) => (
+        <span
+          key={i}
+          className="block overflow-hidden rounded-full border-[4px] border-accent bg-card"
+          style={{ width: size, height: size }}
+        >
+          <PackImage id={pack.rewardPicture} size="tile" eager className="[&_div]:!rounded-none [&_div]:!border-0" />
+        </span>
+      ))}
+    </div>
   );
 }

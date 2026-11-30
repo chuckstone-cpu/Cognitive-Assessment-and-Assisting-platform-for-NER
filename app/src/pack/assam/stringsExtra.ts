@@ -25,4 +25,14 @@ export const stringsExtra: Record<string, Record<Lang, string>> = {
   "g.album.title": { as: "TODO-AS", en: "Family album" },
   "a.detail.title": { as: "TODO-AS", en: "Alert detail" },
   "c.record.title": { as: "TODO-AS", en: "Patient record" },
+  // Patient area (A5). These show in English until a native speaker supplies the Assamese.
+  "p.partOfDay.morning": { as: "TODO-AS", en: "It is morning" },
+  "p.partOfDay.midday": { as: "TODO-AS", en: "It is afternoon" },
+  "p.partOfDay.evening": { as: "TODO-AS", en: "It is evening" },
+  "teach.speaker": { as: "TODO-AS", en: "Touch the speaker to hear again" },
+  "teach.picture": { as: "TODO-AS", en: "Touch a picture to choose it" },
+  "teach.button": { as: "TODO-AS", en: "Touch the red button to go on" },
+  "teach.again": { as: "TODO-AS", en: "Teaching" },
+  "p.stopToday": { as: "TODO-AS", en: "Stop for today" },
+  "g5.intro": { as: "TODO-AS", en: "Look at the picture and choose what you would do" },
 };

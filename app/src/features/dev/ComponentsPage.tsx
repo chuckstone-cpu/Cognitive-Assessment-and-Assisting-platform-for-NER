@@ -204,7 +204,7 @@ export function ComponentsPage() {
                   <div className={cls}>{s(key).en}</div>
                 </div>
               ))}
-              <div className="mt-4 r-small text-ink-soft">Letters to check in the line below: Assamese ra, wa, the chandrabindu and stacked conjuncts</div>
+              <div className="mt-4 r-small text-ink-soft">Letters to check in the line below: ra, wa, the chandrabindu and stacked conjuncts</div>
               <div lang="as" className="p-instruction">
                 {s("app.name").as} · {s("g.state.steady").as}
               </div>

@@ -17,11 +17,36 @@ const VIEWPORTS = [
 ];
 
 // Every patient-area route, with the game states reachable through ?state=.
-// Later tasks add their game states here.
+// Later tasks add their game states here. A state may carry extra query parameters ("recall&set=S3").
+const SETS = ["S2", "S3", "S4", "S5", "S6"];
 const ROUTES = [
   { path: "/dev/components/patient-sample", states: [null] },
-  { path: "/p", states: [null] },
-  { path: "/p/session", states: [null] },
+  { path: "/p", states: [null, "teach1", "teach2", "teach3", "home", "done-today", "family"] },
+  {
+    path: "/p/session",
+    states: [
+      null,
+      "intro-memoryLearn",
+      "learn-show",
+      "learn-all",
+      "outro-memoryLearn",
+      "intro-body",
+      "play-body",
+      "outro-body",
+      "intro-praxis",
+      "intro-drawing",
+      "intro-judgment",
+      "intro-memoryRecall",
+      "recall",
+      "recall-3",
+      "outro-memoryRecall",
+      "intro-language",
+      "outro-language",
+      "leave",
+      "rest",
+      ...SETS.flatMap((set) => [`learn-all&set=${set}`, `recall-3&set=${set}`]),
+    ],
+  },
   { path: "/p/done", states: [null] },
   { path: "/p/album", states: [null] },
 ];
@@ -238,11 +263,16 @@ try {
 
   for (const viewport of VIEWPORTS) {
     for (const job of jobs) {
-      const query = [job.state ? `state=${encodeURIComponent(job.state)}` : null, job.extra].filter(Boolean).join("&");
+      const query = [job.state ? `state=${job.state}` : null, job.extra].filter(Boolean).join("&");
       const url = server.baseUrl + job.path + (query ? `?${query}` : "");
       const context = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: true });
       const page = await context.newPage();
       await page.goto(url, { waitUntil: "networkidle" });
+      // The first load in a fresh browser seeds the database; patient screens appear once their data is read.
+      await page.waitForFunction(() => [...document.querySelectorAll("[data-patient-shell]")].some((e) => e.checkVisibility()), null, {
+        timeout: 30_000,
+      });
+      await page.waitForTimeout(300);
       await page.evaluate(() => document.fonts.ready);
       await page.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 60_000 });
       const failures = await page.evaluate(auditPage);
