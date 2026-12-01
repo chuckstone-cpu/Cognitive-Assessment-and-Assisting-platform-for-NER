@@ -27,6 +27,7 @@ import {
   Toggle,
   type ChipVariant,
 } from "@/design";
+import { body as bodyGame } from "@/games";
 import { useT } from "@/i18n";
 import { usePack } from "@/pack";
 
@@ -132,6 +133,7 @@ export function ComponentsPage() {
   const [dialog, setDialog] = useState(false);
   const [tab, setTab] = useState<"one" | "two" | "three">("one");
   const [toggle, setToggle] = useState(true);
+  const [showHits, setShowHits] = useState(() => new URLSearchParams(location.search).get("hits") === "1");
   const s = (key: string) => pack.strings[key];
   const ready = tr("common.ready");
   const next = tr("common.next");
@@ -292,6 +294,19 @@ export function ComponentsPage() {
               </PatientShell>
             </Frame>
           </Row>
+        </Section>
+
+        <Section title="BodyFigure">
+          <p className="r-body mb-3 text-ink-soft">
+            Game 2's figure, exactly as in the spec, about 440px tall. The overlay shows the invisible hit circles with their names.
+            The figure faces the player, so the figure's left (larger x) is on the viewer's right.
+          </p>
+          <Row label="Debug overlay of the hit circles">
+            <Toggle checked={showHits} onChange={setShowHits} label="Show hit areas" />
+          </Row>
+          <div className="flex justify-center rounded-l border border-line bg-surface p-4" data-body-figure-demo>
+            <bodyGame.BodyFigure height={440} showHits={showHits} />
+          </div>
         </Section>
 
         <Section title="Pictures">

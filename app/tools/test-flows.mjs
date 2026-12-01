@@ -199,6 +199,33 @@ try {
         }
       }
       await clickMain(page);
+    } else if (s.screen === "body-helper") {
+      await clickIn(page, "[data-helper-strip] button", 0); // "did it"
+      await sleep(page, 200);
+    } else if (s.screen === "body-figure") {
+      const box = await page.evaluate(() => {
+        const r = document.querySelector("[data-body-figure]").getBoundingClientRect();
+        return { x: r.x + (173 / 300) * r.width, y: r.y + (365 / 520) * r.height };
+      });
+      await page.mouse.click(box.x, box.y); // the figure's left knee
+      await sleep(page, 800);
+    } else if (s.screen === "language-cue" || s.screen === "language-listening") {
+      for (let i = 0; i < 8; i++) {
+        await clickIn(page, "[data-helper-strip] button", 0); // "+1"
+        await sleep(page, 300);
+      }
+    } else if (s.screen === "judgment") {
+      await page.waitForSelector('[data-screen=judgment][data-active="true"]', { timeout: 15_000 });
+      await page.waitForTimeout(600);
+      await clickIn(page, '[data-kind="key"] [data-choice]');
+      await sleep(page, 250);
+      await clickIn(page, '[data-kind="extra"] [data-choice]');
+      await sleep(page, 250);
+      await clickMain(page);
+    } else if (s.screen === "drum-demo") {
+      await waitScreen(page, "drum-play", 15_000);
+    } else if (s.screen === "drum-play" || s.screen === "drawing") {
+      await clickMain(page);
     } else if (s.screen === "play-placeholder") {
       await clickMain(page);
     } else if (s.screen === "outro") {
@@ -254,6 +281,10 @@ try {
     recallStep.result.raw.hits === 2 && recallStep.result.raw.falseSelections === 1 && recallStep.result.raw.score === 4 && saved.domains.memory.score === 4,
   );
   check("the session is saved as complete with six flowers", saved.complete === true && saved.flowers === 6);
+  const sixDomains = ["memory", "body", "praxis", "drawing", "judgment", "language"];
+  const sum = sixDomains.reduce((a, d) => a + (saved.domains[d]?.score ?? NaN), 0);
+  info("full session record (domains and total out of 30)", { kind: saved.kind, domains: Object.fromEntries(sixDomains.map((d) => [d, saved.domains[d]?.score])), total: saved.total });
+  check("a complete session saves six domain scores and the total out of 30", sixDomains.every((d) => typeof saved.domains[d]?.score === "number") && saved.total === sum);
 
   await page.goto(`${base}/p`, { waitUntil: "networkidle" });
   await waitScreen(page, "home");

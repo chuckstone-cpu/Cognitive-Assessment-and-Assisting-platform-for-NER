@@ -243,10 +243,16 @@ export function ConsolePage() {
           </div>
         </Section>
 
-        <Section title="Engines (Phase B; stored only for now)">
+        <Section title="Engines (camera and microphone are Phase B; stored only for now)">
           <div className="grid gap-2 md:grid-cols-2">
             <Toggle checked={demo.engines.camera} onChange={(v) => demo.setEngines({ camera: v })} label="Camera" description="Body game commands 1 to 4 (task B5)" />
             <Toggle checked={demo.engines.mic} onChange={(v) => demo.setEngines({ mic: v })} label="Microphone" description="Animal names and the album (task B3)" />
+            <Toggle
+              checked={!!demo.engines.simulateAnimals}
+              onChange={(v) => demo.setEngines({ simulateAnimals: v })}
+              label="Animal names: simulate"
+              description="The game counts a name every 3 to 6 seconds by itself (Phase A has no microphone)"
+            />
           </div>
         </Section>
 

@@ -7,7 +7,7 @@ import { router } from "@/routes";
 declare global {
   interface Window {
     /** Development only: lets the test and screenshot scripts read the local database. */
-    __xoworoni?: { db: typeof db };
+    __xoworoni?: { db: typeof db; lastResult?: unknown };
   }
 }
 

@@ -86,8 +86,14 @@ interface BigChoiceProps {
   onPress?: () => void;
   /** CSS width. Default var(--choice-w). */
   width?: string;
-  /** Fixed picture height in px with a wide crop, for the eight-tile recall grid (rule P6). */
+  /** Fixed picture (or icon box) height in px, for compact layouts (recall grid, judgment). */
   pictureHeight?: number;
+  /** Not yet active (rule T10): dashed outline. It still tocks and calls onPress, which should replay the question. */
+  dimmed?: boolean;
+  /** A photo that is not a pack asset (a family photo kept on the device), shown in the same square frame. */
+  imageSrc?: string;
+  /** Minimum tile height in px (rule T1: 176px at 1024x600 when the picture box is short). */
+  minHeight?: number;
 }
 
 /**
@@ -95,7 +101,7 @@ interface BigChoiceProps {
  * Selected is shown three ways: thick red border, a tick badge and slight enlargement (rule C3).
  * Width comes from --choice-w: 270px, or 190px on short screens such as 1024x600.
  */
-export function BigChoice({ assetId, icon: Icon, label, selected, onPress, width, pictureHeight }: BigChoiceProps) {
+export function BigChoice({ assetId, icon: Icon, label, selected, onPress, width, pictureHeight, dimmed, minHeight, imageSrc }: BigChoiceProps) {
   const pack = usePack();
   const lang = useLang();
   const { pressProps, activate } = usePress(onPress);
@@ -119,15 +125,22 @@ export function BigChoice({ assetId, icon: Icon, label, selected, onPress, width
       data-selected={!!selected}
       {...pressProps}
       onKeyDown={onKeyDown}
-      style={{ width: width ?? "var(--choice-w)" }}
-      className={`press relative flex shrink-0 flex-col items-center rounded-large border-[3px] bg-card p-2 ${selected ? "border-primary shadow-[0_0_0_3px_var(--c-primary)]" : "border-ink"}`}
+      style={{ width: width ?? "var(--choice-w)", minHeight }}
+      className={`press relative flex shrink-0 flex-col items-center rounded-large border-[3px] bg-card p-2 ${selected ? "border-primary shadow-[0_0_0_3px_var(--c-primary)]" : dimmed ? "border-dashed border-ink" : "border-ink"}`}
     >
-      {assetId ? (
+      {imageSrc ? (
+        <div className="aspect-square w-full overflow-hidden rounded-medium border border-line bg-card">
+          <img src={imageSrc} alt="" draggable={false} className="h-full w-full object-cover" />
+        </div>
+      ) : assetId ? (
         <PackImage id={assetId} size={pictureHeight ? "card" : "tile"} height={pictureHeight} eager />
       ) : (
         Icon && (
-          <div className="flex aspect-square w-full items-center justify-center rounded-medium bg-accent-soft">
-            <Icon size={96} strokeWidth={2.5} className="text-ink" aria-hidden />
+          <div
+            className={`flex w-full items-center justify-center rounded-medium bg-accent-soft ${pictureHeight ? "" : "aspect-square"}`}
+            style={pictureHeight ? { height: pictureHeight } : undefined}
+          >
+            <Icon size={pictureHeight ? Math.min(96, pictureHeight - 16) : 96} strokeWidth={2.5} className="text-ink" aria-hidden />
           </div>
         )
       )}
@@ -149,8 +162,19 @@ export function BigChoice({ assetId, icon: Icon, label, selected, onPress, width
 }
 
 /** One 64px button inside the helper strip, for the family member. */
-export function HelperButton({ icon: Icon, label, onPress }: { icon?: LucideIcon; label: Translated; onPress?: () => void }) {
-  const { pressProps } = usePress(onPress);
+export function HelperButton({
+  icon: Icon,
+  label,
+  onPress,
+  repeatGuardMs,
+}: {
+  icon?: LucideIcon;
+  label: Translated;
+  onPress?: () => void;
+  /** Shorter repeat guard for a counter the family member taps quickly. */
+  repeatGuardMs?: number;
+}) {
+  const { pressProps } = usePress(onPress, { repeatGuardMs });
   return (
     <button
       type="button"
@@ -198,6 +222,11 @@ interface PatientShellProps {
   onIdleRest?: () => void;
   /** False while another screen covers this one: no idle replay, no rest. */
   idleEnabled?: boolean;
+  /**
+   * No bottom bar: for a screen with neither a helper strip nor a main action (the body figure), so the
+   * content can use that height. A 32px edge margin stays (rule L5).
+   */
+  noFooter?: boolean;
   /** What the 20-second idle replay calls. Defaults to onSpeak. */
   onIdleReplay?: () => void;
   children?: ReactNode;
@@ -266,10 +295,14 @@ export function PatientShell(props: PatientShellProps) {
           )}
           {props.children}
         </main>
-        <footer className={`flex h-[128px] shrink-0 items-start justify-between px-8 ${props.leftHanded ? "flex-row-reverse" : ""}`}>
-          <div className="flex h-24 items-end">{props.helper && <HelperStrip>{props.helper}</HelperStrip>}</div>
-          <div className="flex h-24 items-end">{props.action}</div>
-        </footer>
+        {props.noFooter ? (
+          <div className="h-8 shrink-0" />
+        ) : (
+          <footer className={`flex h-[128px] shrink-0 items-start justify-between px-8 ${props.leftHanded ? "flex-row-reverse" : ""}`}>
+            <div className="flex h-24 items-end">{props.helper && <HelperStrip>{props.helper}</HelperStrip>}</div>
+            <div className="flex h-24 items-end">{props.action}</div>
+          </footer>
+        )}
       </div>
     </PatientModeContext.Provider>
   );

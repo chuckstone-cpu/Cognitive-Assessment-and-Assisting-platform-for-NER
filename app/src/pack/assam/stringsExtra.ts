@@ -35,4 +35,6 @@ export const stringsExtra: Record<string, Record<Lang, string>> = {
   "teach.again": { as: "TODO-AS", en: "Teaching" },
   "p.stopToday": { as: "TODO-AS", en: "Stop for today" },
   "g5.intro": { as: "TODO-AS", en: "Look at the picture and choose what you would do" },
+  "common.undo": { as: "TODO-AS", en: "Undo" },
+  "album.talk": { as: "TODO-AS", en: "Talk about it" },
 };

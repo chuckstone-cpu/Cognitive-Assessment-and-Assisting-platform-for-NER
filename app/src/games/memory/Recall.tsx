@@ -1,24 +1,11 @@
 import { ArrowRight, Check } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BigChoice, Button, PatientScreen } from "@/design";
+import { BigChoice, Button, PatientScreen, useShortScreen } from "@/design";
 import { makeRng } from "@/data/rng";
 import { useSpeak, useSpeechStore, useT } from "@/i18n";
 import type { GameResult, StepFrame } from "../types";
 import type { MemoryItem } from "./item";
 import { scoreRecall } from "./score";
-
-/** Short screens (1024x600) cannot hold two rows of tiles inside the fixed zones: they page the eight as 4 + 4. */
-function useShortScreen(): boolean {
-  const query = "(max-height: 700px)";
-  const [short, setShort] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
-  useEffect(() => {
-    const mq = window.matchMedia(query);
-    const on = () => setShort(mq.matches);
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
-  return short;
-}
 
 interface RecallProps {
   item: MemoryItem;

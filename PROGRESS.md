@@ -11,6 +11,12 @@ One line per task. Statuses: DONE, DONE WITH GAPS, BLOCKED.
 | A4 | Seed data and demo console | DONE | 2026-11-30 | [reports/A4/](reports/A4/) |
 | A5 | Patient home and game frame | DONE WITH GAPS | 2026-11-30 | [reports/A5/](reports/A5/) |
 | A6 | Game 1: Memory (learn and recall) | DONE WITH GAPS | 2026-11-30 | [reports/A6/](reports/A6/) |
+| A7 | Game 5: Judgment | DONE WITH GAPS | 2026-12-01 | [reports/A7/](reports/A7/) |
+| A8 | Game 3: Praxis (drum beat) | DONE WITH GAPS | 2026-12-01 | [reports/A8/](reports/A8/) |
+| A9 | Game 4: Drawing (loom pattern) | DONE WITH GAPS | 2026-12-01 | [reports/A9/](reports/A9/) |
+| A10 | Game 2: Body | DONE WITH GAPS | 2026-12-01 | [reports/A10/](reports/A10/) |
+| A11 | Game 6: Animal names and full session | DONE WITH GAPS | 2026-12-01 | [reports/A11/](reports/A11/) |
+| A12 | Memory album | DONE WITH GAPS | 2026-12-01 | [reports/A12/](reports/A12/) |
 
 ## Open gaps
 
@@ -25,7 +31,7 @@ Carried forward until closed.
 | 6 | A1 | Pictures are served at original size (33 MB for 90 files, largest 1.1 MB). The optional 480px and 960px copies (02_ASSAM_PACK 4.1 rule 5) are not generated yet; to be decided before the offline work in A17. | Open |
 | 4 | 02_ASSAM_PACK 3 and 8 | All Assamese strings need a native-speaker check; care-lesson step text is `TODO-AS`. | Open |
 | 7 | A2 | White text on the brand fills was 6.83:1 against the audit's 7:1. Decided by the project owner on 2026-11-29: white text on `--c-primary`, `--c-positive`, `--c-info` needs 4.5:1; all other patient text 7:1. Audit updated. | Closed |
-| 8 | A2, A3 | Strings not in the pack doc, English only, Assamese `TODO-AS` (all in `app/src/pack/assam/stringsExtra.ts`): ui.step, ui.close, ui.demo, ui.demoConsole, ui.photoCredits, ui.photoCredits.intro, .picture, .author, .licence, .source, .noAuthor, .open, ui.placeholder, ui.notFound, ui.backToStart, g.album.title, a.detail.title, c.record.title., plus for the patient area (A5): p.partOfDay.morning, .midday, .evening, teach.speaker, teach.picture, teach.button, teach.again, p.stopToday, g5.intro. **These show in English inside the patient area until a native speaker writes them.** The ASHA's full name in Assamese is also TODO-AS (pack people.ts). | Open |
+| 8 | A2, A3 | Strings not in the pack doc, English only, Assamese `TODO-AS` (all in `app/src/pack/assam/stringsExtra.ts`): ui.step, ui.close, ui.demo, ui.demoConsole, ui.photoCredits, ui.photoCredits.intro, .picture, .author, .licence, .source, .noAuthor, .open, ui.placeholder, ui.notFound, ui.backToStart, g.album.title, a.detail.title, c.record.title., plus for the patient area (A5): p.partOfDay.morning, .midday, .evening, teach.speaker, teach.picture, teach.button, teach.again, p.stopToday, g5.intro. **These show in English inside the patient area until a native speaker writes them.** The ASHA's full name in Assamese is also TODO-AS (pack people.ts)., plus common.undo ("Undo", drawing game, A9)., plus album.talk ("Talk about it", album viewer, A12). | Open |
 | 9 | A2 | `Button md` is 48px high (01_BUILD_SPEC 6.3) but the family and ASHA areas need 56px targets (04 section 12). To settle before A13. | Open |
 | 10 | A3 | The manifest has no author for `market` (CC BY 2.0, which requires attribution). The credits dialog says "Not recorded in the manifest". The author needs to be read from https://commons.wikimedia.org/wiki/File:Assamveggie.jpg and added to the manifest by the human. | Open |
 | 11 | A3 | `speak()` is built but no voice was heard: the test browser has no voices, so every prompt fell back to silence. To be checked on the target tablet and in desktop Chrome. Chrome also refuses speech until the first touch on a page, so the on-arrival prompt of the very first screen may be silent. | Open |
@@ -37,3 +43,16 @@ Carried forward until closed.
 | 17 | A6 | At 1024x600 the eight recall tiles are shown as two pages of four (the S2 layout from rule P6), because two rows cannot fit between the fixed top and bottom bars. Needs the human's OK. | Open |
 | 18 | A6 | In English mode, long picture labels (for example "Tamul paan (areca nut and betel leaf)") wrap to several lines and may not fit the patient tiles. The audit runs in Assamese only. | Open |
 | 19 | A6 | The easy-band distractor pairs (S2 with S4, S3 with S5, and so on) are my choice; the pack doc gives only the S1 with S6 example. | Open |
+| 20 | A7 | J1's photo `highway` carries a quality note (800px wide; tile or thumb only, never hero; rule P2 says notes keep a picture out of games). The pack doc assigns it to the scored scenario, so it is used, at card size (267x200 on 1280x800, 128x176 on 1024x600), never full width. Human to confirm or supply a better road photo. | Open |
+| 21 | A7 | At 1024x600 the judgment photo and choices cannot be stacked inside the fixed zones (the choices alone take the height), so the photo sits to the left of the choices at 128x176, instead of on the top half (rule G5). Needs the human's OK. | Open |
+| 22 | A8 | Rule G3 asks for drum pads at least 300px across. At 1024x600 only about 250px of height is free inside the fixed zones, so the pads are 249px there (300px at 1280x800), and the drum photo strip is left out. Needs the human's OK. | Open |
+| 23 | A9 | Rule G4 asks for 110px dot spacing and a 48px touch radius. At 1024x600 the grids shrink to 67px spacing and a 30px radius to fit (full size at 1280x800). Each grid is one touch surface with nearest-dot hit-testing, so the audit's 24px gap rule does not apply between dots (at full size the 96px touch circles are 110px apart). Needs the human's OK. | Open |
+| 24 | A9 | The practice patterns (square, square with diagonal, house, diamond in a square, cube with an offset square) are drawn on the grid by me; the spec names them but gives no coordinates. Only the cube is scored. | Open |
+| 25 | A10 | The figure screens have no bottom bar (no helper strip and no main action there), so the figure can be 440px tall on 1280x800 (rule G2); inside the normal zones it would be 390px. On 1024x600 it is 345px. Needs the human's OK. | Open |
+| 26 | A10 | The figure's two skin and trouser colours (#C9A37C, #F3EDE0) come from the spec's SVG and are not in the token list. Kept exactly as the spec says. | Open |
+| 27 | A10 | Commands 1 to 4 use an icon as the illustration (feet, hand, hand, ear); the spec does not say which picture to show. The camera check is task B5. | Open |
+| 28 | A11 | The cue `cow` carries a quality note (subject small), and rule P2 keeps such pictures out of games, but the spec names rhino, cow and duck. Kept as the spec says; the human may want another cow photo. | Open |
+| 29 | A11 | The spec says the cue photos fade after 3 seconds; rule G6 says they stay until the person starts speaking. G6 wins: they go at the first counted name. | Open |
+| 30 | A11 | The helper's +1 counter has a 250ms repeat guard instead of 600ms (rule T6), so a family member counting quickly does not lose names. Patient controls keep 600ms. | Open |
+| 31 | A12 | In the viewer the gentle prompt is the instruction line at the top (rule L3), not under the picture; the picture's word is under the picture. The word and the prompt are spoken together. | Open |
+| 32 | A12 | `ferry` carries a quality note, so in the viewer it is shown square (tile) rather than large. | Open |

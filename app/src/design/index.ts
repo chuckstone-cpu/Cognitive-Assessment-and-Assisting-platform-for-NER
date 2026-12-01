@@ -11,3 +11,4 @@ export { PatientModeContext, tock, usePress } from "./usePress";
 export { PhotoCreditsButton } from "./PhotoCredits";
 export { FlowerRow, type DotState } from "./patient";
 export { PatientScreen } from "./PatientScreen";
+export { useShortScreen, useContentHeight } from "./useShortScreen";

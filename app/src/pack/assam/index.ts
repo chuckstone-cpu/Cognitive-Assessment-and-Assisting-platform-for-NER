@@ -1,7 +1,9 @@
 import manifest from "@content/packs/assam/assets-manifest.json";
 import type { Pack, PackAsset } from "@/pack/types";
+import { albums } from "./albums";
 import { iconItems } from "./iconItems";
 import { demoPeople } from "./people";
+import { judgmentScenarios } from "./scenarios";
 import { memorySets } from "./sets";
 import { strings } from "./strings";
 import { stringsExtra } from "./stringsExtra";
@@ -37,10 +39,12 @@ export const assamPack: Pack = {
   },
   rewardPicture: "kopou",
   homePictures: { morning: "tea_cup", midday: "paddy_gold", evening: "brahmaputra" },
+  // 01_BUILD_SPEC section 8, game 6. Note: cow carries a quality note (subject small); see PROGRESS.md.
+  languageCues: ["rhino", "cow", "duck"],
   restPicture: "boat_sunset",
   donePicture: "bihu_dance",
   demo: demoPeople,
-  judgmentScenarios: [], // task A7
-  albums: [], // task A12
+  judgmentScenarios,
+  albums,
   lessons: [], // task A14
 };

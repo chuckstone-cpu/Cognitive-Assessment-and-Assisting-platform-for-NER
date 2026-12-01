@@ -80,6 +80,8 @@ export interface ScenarioOption {
 export interface Scenario {
   id: string;
   photo: string;
+  /** The scored weekly-check scenario (J1). */
+  scored?: boolean;
   question: Record<Lang, string>;
   options: ScenarioOption[];
 }
@@ -112,6 +114,8 @@ export interface Pack {
   rewardPicture: string;
   /** Home-screen picture by part of day (01_BUILD_SPEC section 7.2). */
   homePictures: Record<"morning" | "midday" | "evening", string>;
+  /** Cue photos for the animal-names game (section 8, game 6). */
+  languageCues: string[];
   /** Calm photo on the rest screen (rule M4). */
   restPicture: string;
   /** Picture on the session-finished screen (section 7.4). */

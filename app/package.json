@@ -11,7 +11,8 @@
     "shots": "node tools/shots.mjs",
     "audit:elderly": "node tools/audit-elderly.mjs",
     "test:press": "node tools/test-press.mjs",
-    "test:flows": "node tools/test-flows.mjs"
+    "test:flows": "node tools/test-flows.mjs",
+    "test:games": "node tools/test-games.mjs"
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible": "^5.3.0",

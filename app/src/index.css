@@ -89,6 +89,17 @@ body {
   animation: speak-pulse 1600ms ease-in-out infinite;
 }
 
+/* Animal-names microphone: a slow breathing ring, and a gentle swell at each counted name (rules G6, M6). */
+@keyframes mic-breathe {
+  0%, 100% { transform: scale(1); opacity: 0.55; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+@keyframes mic-swell {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
 /* Rule M6: honour reduced motion by removing motion entirely. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

@@ -1,9 +1,9 @@
-import { ArrowRight, Check, Play, PersonStanding } from "lucide-react";
+import { ArrowRight, Play, PersonStanding } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button, FlowerRow, IconTile, PackImage, PatientScreen, iconByName } from "@/design";
-import { demoNow, finishSession, makeRng, saveStep, startLiveSession, timeKey, useCurrentPatient, type SessionRow } from "@/data";
-import { dotStates, flowersThrough, memory, STEPS, type GameResult, type Phase, type StepFrame } from "@/games";
+import { demoNow, finishSession, makeRng, saveStep, startLiveSession, timeKey, useCurrentPatient, useDemoStore, type SessionRow } from "@/data";
+import { body as bodyGame, dotStates, drawing, flowersThrough, judgment, language, memory, praxis, STEPS, type GameResult, type Phase, type StepFrame } from "@/games";
 import { useT } from "@/i18n";
 import { usePack } from "@/pack";
 import type { PictureRef } from "@/pack/types";
@@ -22,13 +22,18 @@ interface RunState {
   overlay: Overlay;
   /** Debug: open the memory game at this sub-state. */
   memoryDebug?: "show" | "tap" | "recall" | "recall3";
+  /** Debug: open another game at a sub-state (judgment-prompt, drum-demo, drawing-half, ...). */
+  gameDebug?: string;
 }
 
 /**
  * ?state= opens any point directly, for the audit and the screenshot script. Debug sessions are not saved.
  *   intro-<step>, play-<step>, outro-<step>  (step ids from games/steps.ts)
  *   learn-show, learn-all, recall, recall-3, leave, rest
- *   &set=S3 picks the memory set for the debug states.
+ *   body-helper, body-figure, judgment, judgment-prompt, drum-demo, drum-play, drawing, drawing-half, drawing-cube,
+ *   drawing-pending, language-cue, language-listening
+ *   &order=random shuffles judgment options in a debug view, as in a real session.
+ *   &set=S3 picks the memory set, &scenario=J3 the judgment scenario, &pattern=house the drawing pattern.
  */
 function parseDebug(state: string | null): RunState | null {
   if (!state) return null;
@@ -40,6 +45,18 @@ function parseDebug(state: string | null): RunState | null {
     recall: { stepIndex: recall, phase: "play", overlay: null, memoryDebug: "recall" },
     "recall-3": { stepIndex: recall, phase: "play", overlay: null, memoryDebug: "recall3" },
     leave: { stepIndex: 1, phase: "intro", overlay: "leave" },
+    "body-helper": { stepIndex: index("body"), phase: "play", overlay: null, gameDebug: "body-helper" },
+    "body-figure": { stepIndex: index("body"), phase: "play", overlay: null, gameDebug: "body-figure" },
+    "language-cue": { stepIndex: index("language"), phase: "play", overlay: null, gameDebug: "language-cue" },
+    "language-listening": { stepIndex: index("language"), phase: "play", overlay: null, gameDebug: "language-listening" },
+    judgment: { stepIndex: index("judgment"), phase: "play", overlay: null, gameDebug: "judgment" },
+    "judgment-prompt": { stepIndex: index("judgment"), phase: "play", overlay: null, gameDebug: "judgment-prompt" },
+    "drum-demo": { stepIndex: index("praxis"), phase: "play", overlay: null, gameDebug: "drum-demo" },
+    "drum-play": { stepIndex: index("praxis"), phase: "play", overlay: null, gameDebug: "drum-play" },
+    drawing: { stepIndex: index("drawing"), phase: "play", overlay: null, gameDebug: "drawing" },
+    "drawing-half": { stepIndex: index("drawing"), phase: "play", overlay: null, gameDebug: "drawing-half" },
+    "drawing-cube": { stepIndex: index("drawing"), phase: "play", overlay: null, gameDebug: "drawing-cube" },
+    "drawing-pending": { stepIndex: index("drawing"), phase: "play", overlay: null, gameDebug: "drawing-pending" },
     rest: { stepIndex: 1, phase: "intro", overlay: "rest" },
   };
   if (fixed[state]) return fixed[state];
@@ -92,30 +109,34 @@ export function SessionPage() {
     return memory.chooseMemoryItem(pack.memorySets, { kind: session.kind, today: session.date, rng: makeRng(session.id) });
   }, [debug, session, pack.memorySets, params]);
 
+  // Judgment scenario and drawing pattern: the scored ones for a weekly check, a random practice one otherwise.
+  const scenario = useMemo(() => {
+    if (debug || !session) return pack.judgmentScenarios.find((x) => x.id === params.get("scenario")) ?? judgment.chooseScenario(pack.judgmentScenarios, "check", makeRng(0));
+    return judgment.chooseScenario(pack.judgmentScenarios, session.kind, makeRng(`${session.id}:judgment`));
+  }, [debug, session, pack.judgmentScenarios, params]);
+  const pattern = useMemo(() => {
+    if (debug || !session) return drawing.patternById(params.get("pattern"));
+    return drawing.choosePattern(session.kind, makeRng(`${session.id}:drawing`));
+  }, [debug, session, params]);
+
   const step = STEPS[run.stepIndex];
+  const simulateAnimals = useDemoStore((s) => !!s.engines.simulateAnimals);
   const covered = run.overlay !== null;
 
   const go = (patch: Partial<RunState>) => setRun((r) => ({ ...r, ...patch }));
 
   const stepDone = async (result: GameResult | null) => {
+    if (import.meta.env.DEV && window.__xoworoni) window.__xoworoni.lastResult = result;
     if (session) {
       const endedAt = timeKey(demoNow());
-      const recall = step.id === "memoryRecall" && result;
+      const score = result && typeof result.raw.score === "number" ? (result.raw.score as number) : null;
       await saveStep(
         session.id,
         { stepId: step.id, gameId: step.game, startedAt: stepStartedAt.current, endedAt, result, helperAssisted: !!result?.helperAssisted },
         {
           flower: step.flower,
-          ...(recall
-            ? {
-                domain: "memory" as const,
-                domainResult: {
-                  score: (result.raw.score as number) ?? 0,
-                  items: 1,
-                  correct: result.raw.hits as number,
-                  medianRtMs: result.responseTimeMs,
-                },
-              }
+          ...(result && score !== null
+            ? { domain: step.game, domainResult: { score, items: 1, correct: result.correct, medianRtMs: result.responseTimeMs } }
             : {}),
         },
       );
@@ -191,25 +212,63 @@ export function SessionPage() {
         <memory.Recall item={item} frame={frame} seed={session?.id ?? "debug"} onDone={stepDone} debugSelected={run.memoryDebug === "recall3" ? 3 : undefined} />
       </div>
     );
-  } else if (run.phase === "play") {
-    // Placeholder for games not built yet (tasks A7 to A11): the game picture and a Done button.
-    const done = tr("common.done");
+  } else if (run.phase === "play" && step.id === "body") {
     body = (
-      <PatientScreen
-        screenKey={`play-${step.id}`}
-        instruction={step.introKey}
-        speakOnArrival={false}
-        {...screenBase}
-        action={
-          <Button size="xl" icon={Check} lang={done.lang} onPress={() => stepDone(null)}>
-            {done.text}
-          </Button>
-        }
-      >
-        <div data-screen="play-placeholder" data-step={step.id} data-placeholder className="flex flex-1 items-center justify-center">
-          <GamePicture picture={pack.gamePictures[step.game]} />
-        </div>
-      </PatientScreen>
+      <div data-step={step.id} className="contents">
+        <bodyGame.Play frame={frame} onDone={stepDone} debugCommand={run.gameDebug === "body-figure" ? 4 : undefined} />
+      </div>
+    );
+  } else if (run.phase === "play" && step.id === "language") {
+    body = (
+      <div data-step={step.id} className="contents">
+        <language.Play
+          cues={pack.languageCues}
+          frame={frame}
+          onDone={stepDone}
+          simulate={simulateAnimals}
+          debug={run.gameDebug === "language-cue" ? "cue" : run.gameDebug === "language-listening" ? "listening" : undefined}
+        />
+      </div>
+    );
+  } else if (run.phase === "play" && step.id === "judgment") {
+    body = (
+      <div data-step={step.id} className="contents">
+        <judgment.Play
+          scenario={scenario}
+          frame={frame}
+          onDone={stepDone}
+          orderSeed={debug && params.get("order") !== "random" ? "fixed" : undefined}
+          debug={run.gameDebug === "judgment-prompt" ? { prompted: true, selected: [order0(scenario)] } : undefined}
+        />
+      </div>
+    );
+  } else if (run.phase === "play" && step.id === "praxis") {
+    const picture = pack.gamePictures.praxis;
+    body = (
+      <div data-step={step.id} className="contents">
+        <praxis.Play
+          picture={picture.kind === "asset" ? picture.id : pack.donePicture}
+          frame={frame}
+          onDone={stepDone}
+          debug={run.gameDebug === "drum-demo" ? "demo" : run.gameDebug === "drum-play" ? "play" : undefined}
+        />
+      </div>
+    );
+  } else if (run.phase === "play" && step.id === "drawing") {
+    const picture = pack.gamePictures.drawing;
+    const cube = drawing.PATTERNS.find((p) => p.id === "cube")!;
+    const debugLines =
+      run.gameDebug === "drawing-cube" ? cube.lines : run.gameDebug === "drawing-half" ? cube.lines.slice(0, 6) : undefined;
+    body = (
+      <div data-step={step.id} className="contents">
+        <drawing.Play
+          pattern={pattern}
+          picture={picture.kind === "asset" ? picture.id : pack.donePicture}
+          frame={frame}
+          onDone={stepDone}
+          debug={debugLines ? { lines: debugLines } : run.gameDebug === "drawing-pending" ? { pending: [0, 1] } : undefined}
+        />
+      </div>
     );
   } else {
     const next = tr("common.next");
@@ -239,4 +298,10 @@ export function SessionPage() {
       )}
     </>
   );
+}
+
+/** For the debug prompt view: the shown position of the scenario's key action, with the fixed debug order. */
+function order0(scenario: { options: { kind: string }[] }): number {
+  const order = makeRng("judgment:fixed").shuffle(scenario.options.map((_, i) => i));
+  return order.findIndex((i) => scenario.options[i].kind === "key");
 }

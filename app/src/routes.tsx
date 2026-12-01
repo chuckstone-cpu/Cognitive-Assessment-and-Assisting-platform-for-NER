@@ -1,18 +1,18 @@
 import { createBrowserRouter } from "react-router-dom";
 import { AssetsPage, ComponentsPage, ConsolePage, PatientSamplePage } from "@/features/dev";
 import { RolePickerPage } from "@/features/landing";
-import { DonePage, HomePage, PatientPlaceholder, SessionPage } from "@/features/patient";
+import { AlbumPage, DonePage, HomePage, SessionPage } from "@/features/patient";
 import { NotFoundPage, RolePlaceholder } from "@/features/RolePlaceholder";
 
 // Screen map, 01_BUILD_SPEC section 5. Placeholders are replaced task by task (03_TASKS.md).
 export const router = createBrowserRouter([
   { path: "/", element: <RolePickerPage /> },
 
-  // Patient (A5, A11, A12)
+  // Patient
   { path: "/p", element: <HomePage /> },
   { path: "/p/session", element: <SessionPage /> },
   { path: "/p/done", element: <DonePage /> },
-  { path: "/p/album", element: <PatientPlaceholder screen="album" /> },
+  { path: "/p/album", element: <AlbumPage /> },
 
   // Family (A13, A14)
   { path: "/g/onboarding", element: <RolePlaceholder role="guardian" title="consent.title" task="A13" /> },

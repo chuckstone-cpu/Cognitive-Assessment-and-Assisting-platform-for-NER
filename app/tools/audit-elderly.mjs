@@ -45,10 +45,27 @@ const ROUTES = [
       "leave",
       "rest",
       ...SETS.flatMap((set) => [`learn-all&set=${set}`, `recall-3&set=${set}`]),
+      ...["J1", "J2", "J3", "J4", "J5", "J6", "J7", "J8"].map((j) => `judgment&scenario=${j}`),
+      "judgment-prompt",
+      "drum-demo",
+      "drum-play",
+      "drawing",
+      "drawing-half",
+      "drawing-cube",
+      "drawing-pending",
+      "body-helper",
+      "body-figure",
+      "language-cue",
+      "language-listening",
+      ...["square", "squareDiagonal", "house", "diamondInSquare", "cubePlusSquare"].map((p) => `drawing&pattern=${p}`),
     ],
   },
   { path: "/p/done", states: [null] },
-  { path: "/p/album", states: [null] },
+  {
+    path: "/p/album",
+    // The album uses ?album= and ?i= rather than ?state=; "-" is the album list.
+    states: [null, "x&album=album.home&i=0", "x&album=album.home&i=1", "x&album=album.bihu&i=0", "x&album=album.food&i=0", "x&album=album.places&i=4"],
+  },
 ];
 
 const SELFTEST = process.argv.includes("--selftest");

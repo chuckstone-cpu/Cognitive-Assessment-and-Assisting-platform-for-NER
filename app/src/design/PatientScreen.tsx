@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from "react";
-import { useSpeak, useT } from "@/i18n";
+import { useSpeak, useT, type Translated } from "@/i18n";
 import { PatientShell, type DotState } from "./patient";
 
 interface PatientScreenProps {
@@ -8,6 +8,10 @@ interface PatientScreenProps {
   /** Pack string key of the instruction (max two lines, rule X2). */
   instruction?: string;
   vars?: Record<string, string>;
+  /** An instruction that is not a pack string key (a scenario question). Takes precedence over instruction. */
+  instructionText?: Translated;
+  /** Names a possible recording for instructionText. */
+  speakKey?: string;
   /** Rule A1: the instruction is spoken once on arrival. Off when the screen before already said it. */
   speakOnArrival?: boolean;
   onHome?: () => void;
@@ -22,6 +26,8 @@ interface PatientScreenProps {
   showInstruction?: boolean;
   /** Called after the Speak button speaks (the first teaching screen waits for this touch). */
   onSpeakPress?: () => void;
+  /** No bottom bar (see PatientShell). */
+  noFooter?: boolean;
   children?: ReactNode;
 }
 
@@ -31,22 +37,24 @@ interface PatientScreenProps {
  */
 export function PatientScreen(props: PatientScreenProps) {
   const { t, tr, lang } = useT();
-  const { say, speaking, stop } = useSpeak();
+  const { say, sayText, speaking, stop } = useSpeak();
   const { instruction, vars } = props;
+  const text = props.instructionText;
   const speakIt = () => {
-    if (instruction) say(instruction, vars);
+    if (text) sayText(props.speakKey ?? "instruction", text.text, text.lang);
+    else if (instruction) say(instruction, vars);
   };
 
   useEffect(() => {
     if (props.speakOnArrival !== false && props.active !== false) speakIt();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.screenKey, instruction, lang]);
+  }, [props.screenKey, instruction, text?.text, lang]);
   useEffect(() => stop, [stop]);
 
   return (
     <PatientShell
       screenKey={props.screenKey}
-      instruction={instruction && props.showInstruction !== false ? tr(instruction, vars) : undefined}
+      instruction={props.showInstruction === false ? undefined : text ?? (instruction ? tr(instruction, vars) : undefined)}
       onSpeak={() => {
         speakIt();
         props.onSpeakPress?.();
@@ -62,6 +70,7 @@ export function PatientScreen(props: PatientScreenProps) {
       leftHanded={props.leftHanded}
       idleEnabled={props.active !== false}
       onIdleReplay={speakIt}
+      noFooter={props.noFooter}
     >
       {props.children}
     </PatientShell>

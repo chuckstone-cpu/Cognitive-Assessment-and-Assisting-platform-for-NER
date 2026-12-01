@@ -169,6 +169,53 @@ const TASKS = {
     { name: "recall-three-selected-1024x600-page1", path: "/p/session?state=recall-3", width: 1024, height: 600 },
     { name: "recall-S3-three-selected", path: "/p/session?state=recall-3&set=S3" },
   ],
+  A7: [
+    ...["J1", "J2", "J3", "J4", "J5", "J6", "J7", "J8"].map((j) => ({ name: `judgment-${j}`, path: `/p/session?state=judgment&scenario=${j}` })),
+    { name: "judgment-J1-prompt", path: "/p/session?state=judgment-prompt&scenario=J1" },
+    { name: "judgment-J1-1024x600", path: "/p/session?state=judgment&scenario=J1", width: 1024, height: 600 },
+    { name: "judgment-J4-1024x600", path: "/p/session?state=judgment&scenario=J4", width: 1024, height: 600 },
+    { name: "judgment-J1-prompt-1024x600", path: "/p/session?state=judgment-prompt&scenario=J1", width: 1024, height: 600 },
+  ],
+  A8: [
+    { name: "drum-demo", path: "/p/session?state=drum-demo" },
+    { name: "drum-play", path: "/p/session?state=drum-play" },
+    { name: "drum-demo-1024x600", path: "/p/session?state=drum-demo", width: 1024, height: 600 },
+    { name: "drum-play-1024x600", path: "/p/session?state=drum-play", width: 1024, height: 600 },
+  ],
+  A9: [
+    { name: "drawing-target-and-empty", path: "/p/session?state=drawing" },
+    { name: "drawing-first-dot-ringed", path: "/p/session?state=drawing-pending" },
+    { name: "drawing-half", path: "/p/session?state=drawing-half" },
+    { name: "drawing-complete-cube", path: "/p/session?state=drawing-cube" },
+    { name: "drawing-house-practice", path: "/p/session?state=drawing&pattern=house" },
+    { name: "drawing-target-and-empty-1024x600", path: "/p/session?state=drawing", width: 1024, height: 600 },
+    { name: "drawing-complete-cube-1024x600", path: "/p/session?state=drawing-cube", width: 1024, height: 600 },
+  ],
+  A10: [
+    { name: "figure-with-command", path: "/p/session?state=body-figure" },
+    { name: "figure-with-command-1024x600", path: "/p/session?state=body-figure", width: 1024, height: 600 },
+    { name: "figure-debug-overlay", path: "/dev/components?hits=1", selector: "[data-body-figure-demo]" },
+    { name: "helper-button-command", path: "/p/session?state=body-helper" },
+    { name: "helper-button-command-1024x600", path: "/p/session?state=body-helper", width: 1024, height: 600 },
+  ],
+  A11: [
+    { name: "game6-cue", path: "/p/session?state=language-cue" },
+    { name: "game6-listening", path: "/p/session?state=language-listening" },
+    { name: "game6-cue-1024x600", path: "/p/session?state=language-cue", width: 1024, height: 600 },
+    { name: "game6-listening-1024x600", path: "/p/session?state=language-listening", width: 1024, height: 600 },
+    { name: "p-done", path: "/p/done" },
+    { name: "p-after-completion", path: "/p?state=done-today" },
+  ],
+  A12: [
+    { name: "album-list", path: "/p/album" },
+    { name: "album-list-1024x600", path: "/p/album", width: 1024, height: 600 },
+    { name: "album-home-picture", path: "/p/album?album=album.home&i=0" },
+    { name: "album-bihu-picture", path: "/p/album?album=album.bihu&i=1" },
+    { name: "album-food-picture", path: "/p/album?album=album.food&i=1" },
+    { name: "album-places-picture", path: "/p/album?album=album.places&i=2" },
+    { name: "album-places-ferry-square", path: "/p/album?album=album.places&i=4" },
+    { name: "album-bihu-picture-1024x600", path: "/p/album?album=album.bihu&i=1", width: 1024, height: 600 },
+  ],
 };
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

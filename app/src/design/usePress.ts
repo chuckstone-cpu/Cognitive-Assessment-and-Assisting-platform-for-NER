@@ -81,6 +81,8 @@ export interface PressOptions {
   onDisabledPress?: () => void;
   /** Drum pads only: several fingers at once are valid (rule G3). */
   multiTouch?: boolean;
+  /** Repeat guard in ms (default 600, rule T6). The helper's +1 counter uses a shorter one so quick counting is not lost. */
+  repeatGuardMs?: number;
 }
 
 export function usePress(onPress: (() => void) | undefined, options: PressOptions = {}) {
@@ -91,7 +93,7 @@ export function usePress(onPress: (() => void) | undefined, options: PressOption
 
   const fire = () => {
     const now = performance.now();
-    if (now - lastFired.current < REPEAT_GUARD_MS) return;
+    if (now - lastFired.current < (options.repeatGuardMs ?? REPEAT_GUARD_MS)) return;
     lastFired.current = now;
     if (options.disabled) {
       if (!patient) return;

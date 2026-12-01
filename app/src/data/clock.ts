@@ -14,7 +14,8 @@ interface DemoState {
   dayOffset: number;
   timeOfDay: TimeOfDay;
   network: { village: boolean; asha4g: boolean; phc: boolean };
-  engines: { camera: boolean; mic: boolean };
+  /** simulateAnimals: the animal-names game counts names by itself (Phase A demo, no microphone). */
+  engines: { camera: boolean; mic: boolean; simulateAnimals: boolean };
   setCurrentPatient: (id: string) => void;
   advanceDay: () => void;
   resetClock: () => void;
@@ -30,7 +31,7 @@ const DEFAULTS = {
   timeOfDay: "real" as TimeOfDay,
   // Section 7.12: village none, ASHA phone none, PHC broadband.
   network: { village: false, asha4g: false, phc: true },
-  engines: { camera: true, mic: true },
+  engines: { camera: true, mic: true, simulateAnimals: false },
 };
 
 export const useDemoStore = create<DemoState>()(

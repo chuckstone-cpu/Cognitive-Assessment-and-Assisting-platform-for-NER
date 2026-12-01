@@ -4,7 +4,7 @@ import type { Pack } from "@/pack/types";
 import { addDays, daysBetween, demoToday, timeKey, demoNow } from "./clock";
 import { clearAll, db, TABLE_NAMES } from "./db";
 import { generateSeed, SEED_VERSION } from "./seed";
-import type { Domain, DomainResult, SessionRow, StepRecord } from "./types";
+import { DOMAINS, type Domain, type DomainResult, type SessionRow, type StepRecord } from "./types";
 
 /** Re-runs a database query whenever the tables it reads change. Undefined until the first answer. */
 export function useLive<T>(query: () => Promise<T>, deps: unknown[]): T | undefined {
@@ -128,8 +128,12 @@ export async function saveStep(
     });
 }
 
+/** Marks the session complete and, when all six domains have a score, records the total out of 30. */
 export async function finishSession(sessionId: string): Promise<void> {
-  await db.sessions.update(sessionId, { complete: true, endedAt: timeKey(demoNow()) });
+  const row = await db.sessions.get(sessionId);
+  const scores = DOMAINS.map((d) => row?.domains[d]?.score);
+  const total = scores.every((x): x is number => typeof x === "number") ? scores.reduce((a, b) => a + b, 0) : null;
+  await db.sessions.update(sessionId, { complete: true, endedAt: timeKey(demoNow()), total });
 }
 
 export async function markTaught(patientId: string, taught = true): Promise<void> {
