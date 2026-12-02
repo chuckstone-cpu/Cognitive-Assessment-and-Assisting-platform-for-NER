@@ -1,9 +1,14 @@
 import { Check, FlaskConical, Info, SlidersHorizontal, TriangleAlert, WifiOff, type LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { useT } from "@/i18n";
 
-export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={`rounded-large border border-line bg-card p-6 shadow-card ${className ?? ""}`}>{children}</div>;
+/** White card. Extra attributes (data-*, aria-*) are passed through to the element. */
+export function Card({ className, children, ...rest }: { className?: string; children: ReactNode } & Omit<HTMLAttributes<HTMLDivElement>, "className" | "children">) {
+  return (
+    <div {...rest} className={`rounded-large border border-line bg-card p-6 shadow-card ${className ?? ""}`}>
+      {children}
+    </div>
+  );
 }
 
 export type ChipVariant = "simulated" | "uncalibrated" | "offline" | "positive" | "warn" | "info";
@@ -18,13 +23,13 @@ const CHIP: Record<ChipVariant, { cls: string; icon: LucideIcon; text?: string }
   info: { cls: "bg-info-soft border-info text-ink", icon: Info },
 };
 
-export function Chip({ variant, title, children }: { variant: ChipVariant; title?: string; children?: ReactNode }) {
+export function Chip({ variant, title, size = "sm", children }: { variant: ChipVariant; title?: string; size?: "sm" | "lg"; children?: ReactNode }) {
   const { cls, icon: Icon, text } = CHIP[variant];
   return (
     <span
       title={title}
       data-chip={variant}
-      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[13px] font-bold leading-tight ${cls}`}
+      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-bold leading-tight ${size === "lg" ? "text-[18px]" : "text-[13px]"} ${cls}`}
     >
       <Icon size={14} strokeWidth={2.5} aria-hidden />
       {children ?? text}
@@ -60,7 +65,7 @@ export function StepHeader({ step, total, title }: { step: number; total: number
   const label = tr("ui.step", { n: String(step), total: String(total) });
   return (
     <div>
-      <div lang={label.lang} className="r-small font-bold text-ink-soft">
+      <div lang={label.lang} className="text-[18px] font-bold text-ink">
         {label.text}
       </div>
       <h1 className="r-title text-ink">{title}</h1>

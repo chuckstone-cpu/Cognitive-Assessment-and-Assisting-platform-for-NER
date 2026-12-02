@@ -1,6 +1,6 @@
-import { Check } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BigChoice, Button, PackImage, PatientScreen, iconByName, useShortScreen } from "@/design";
+import { BigChoice, Button, PackImage, PatientScreen, iconByName, usePatientPrefs, useShortScreen } from "@/design";
 import { makeRng } from "@/data/rng";
 import { useLang, useSpeak, useSpeechStore, useT } from "@/i18n";
 import type { Scenario } from "@/pack/types";
@@ -31,6 +31,10 @@ export function Judgment({ scenario, frame, onDone, orderSeed, debug }: Judgment
   const { tr } = useT();
   const { sayText } = useSpeak();
   const short = useShortScreen();
+  // Guardian setting S2 (larger pictures): at most two options on a screen, with Next between them.
+  const { largerPictures, largerText } = usePatientPrefs();
+  const perPage = largerPictures ? 2 : 4;
+  const [optPage, setOptPage] = useState(0);
   const order = useMemo(() => {
     const idx = scenario.options.map((_, i) => i);
     return orderSeed ? makeRng(`judgment:${orderSeed}`).shuffle(idx) : makeRng(Math.floor(Math.random() * 2 ** 31)).shuffle(idx);
@@ -110,14 +114,17 @@ export function Judgment({ scenario, frame, onDone, orderSeed, debug }: Judgment
   };
 
   const doneLabel = tr("common.done");
-  const tileWidth = short ? "176px" : "270px";
+  const tileWidth = short ? (largerPictures ? "230px" : "176px") : largerPictures ? "340px" : "270px";
+  const shownOptions = order.slice(optPage * perPage, optPage * perPage + perPage);
+  const lastOptPage = (optPage + 1) * perPage >= order.length;
+  const nextLabel = tr("common.next");
   // Short screens: a shorter icon box so a label of up to three lines still fits above the bottom bar,
   // with a 176px minimum tile height (rule T1 at 1024x600).
-  const iconHeight = short ? 80 : 110;
+  const iconHeight = short ? (largerText ? 60 : 80) : largerText ? 80 : 110;
 
   return (
     <PatientScreen
-      screenKey={`judgment-${scenario.id}-${prompted ? "prompt" : "question"}`}
+      screenKey={`judgment-${scenario.id}-${prompted ? "prompt" : "question"}-${optPage}`}
       instruction={prompted ? "judg.anythingElse" : undefined}
       instructionText={prompted ? undefined : question}
       speakKey={`judgment.${scenario.id}.question`}
@@ -126,9 +133,15 @@ export function Judgment({ scenario, frame, onDone, orderSeed, debug }: Judgment
       active={frame.active}
       progress={frame.progress}
       action={
-        <Button size="xl" icon={Check} lang={doneLabel.lang} onPress={done}>
-          {doneLabel.text}
-        </Button>
+        lastOptPage ? (
+          <Button size="xl" icon={Check} lang={doneLabel.lang} onPress={() => (done(), largerPictures && setOptPage(0))}>
+            {doneLabel.text}
+          </Button>
+        ) : (
+          <Button size="xl" icon={ArrowRight} iconSide="right" lang={nextLabel.lang} onPress={() => setOptPage((p) => p + 1)}>
+            {nextLabel.text}
+          </Button>
+        )
       }
     >
       <div
@@ -142,7 +155,7 @@ export function Judgment({ scenario, frame, onDone, orderSeed, debug }: Judgment
           <PackImage id={scenario.photo} size="card" height={short ? 176 : 200} eager />
         </div>
         <div className="flex items-start justify-center gap-8">
-          {order.map((optionIndex) => {
+          {shownOptions.map((optionIndex) => {
             const o = scenario.options[optionIndex];
             return (
               <div key={optionIndex} className="contents" data-kind={o.kind} data-icon={o.icon}>

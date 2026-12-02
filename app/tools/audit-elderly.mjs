@@ -69,6 +69,8 @@ const ROUTES = [
 ];
 
 const SELFTEST = process.argv.includes("--selftest");
+// --settings=largerText,largerPictures,highContrast turns on guardian settings (S1 to S7) for the current patient.
+const SETTINGS = (process.argv.find((a) => a.startsWith("--settings="))?.slice(11) ?? "").split(",").filter(Boolean);
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 async function startServer() {
@@ -285,6 +287,15 @@ try {
       const context = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: true });
       const page = await context.newPage();
       await page.goto(url, { waitUntil: "networkidle" });
+      if (SETTINGS.length) {
+        await page.waitForFunction(async () => (await window.__xoworoni?.db.patients.count()) === 5, null, { timeout: 30_000 });
+        await page.evaluate((keys) => {
+          const s = { largerText: false, largerPictures: false, highContrast: false, slowerSpeech: false, louderVibrate: false, leftHanded: false, noCameraMic: false };
+          for (const k of keys) s[k] = true;
+          return window.__xoworoni.db.patients.update("joymoti", { settings: s });
+        }, SETTINGS);
+        await page.reload({ waitUntil: "networkidle" });
+      }
       // The first load in a fresh browser seeds the database; patient screens appear once their data is read.
       await page.waitForFunction(() => [...document.querySelectorAll("[data-patient-shell]")].some((e) => e.checkVisibility()), null, {
         timeout: 30_000,

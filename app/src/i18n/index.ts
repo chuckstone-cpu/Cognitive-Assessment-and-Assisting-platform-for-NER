@@ -4,7 +4,7 @@ import { usePack } from "@/pack";
 import type { Lang } from "@/pack/types";
 import { speak, stopSpeaking, useSpeechStore } from "./speak";
 
-export { speak, stopSpeaking, useSpeechStore, type VoiceKind } from "./speak";
+export { speak, stopSpeaking, useSpeechStore, setSpeechPrefs, getSpeechPrefs, type VoiceKind } from "./speak";
 
 interface LangState {
   lang: Lang;

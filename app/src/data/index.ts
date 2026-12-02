@@ -15,3 +15,14 @@ export {
   markTaught,
 } from "./store";
 export { useCurrentPatient } from "./usePatient";
+export {
+  DEFAULT_SCOPES,
+  useConsent,
+  consentEntries,
+  grantConsent,
+  changeConsent,
+  withdrawAndDelete,
+  patientDataCounts,
+  savePatientSettings,
+  mockAbhaNumber,
+} from "./consent";

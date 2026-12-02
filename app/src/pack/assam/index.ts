@@ -1,6 +1,10 @@
 import manifest from "@content/packs/assam/assets-manifest.json";
 import type { Pack, PackAsset } from "@/pack/types";
 import { albums } from "./albums";
+import { ashaSteps } from "./ashaSteps";
+import { districts } from "./districts";
+import { lessons } from "./lessons";
+import { stringsRoles } from "./stringsRoles";
 import { iconItems } from "./iconItems";
 import { demoPeople } from "./people";
 import { judgmentScenarios } from "./scenarios";
@@ -25,7 +29,7 @@ export const assamPack: Pack = {
   assets: Object.fromEntries(assetList.map((a) => [a.id, a])),
   assetOrder: assetList.map((a) => a.id),
   iconItems,
-  strings: { ...stringsExtra, ...strings },
+  strings: { ...stringsExtra, ...stringsRoles, ...strings },
   memorySets,
   // Intro pictures. The docs name only the drum (dhol_pepa) and loom (taat_xaal) pictures; the others were
   // chosen from the manifest. highway is not used here because it carries a quality note (rule P2).
@@ -46,5 +50,7 @@ export const assamPack: Pack = {
   demo: demoPeople,
   judgmentScenarios,
   albums,
-  lessons: [], // task A14
+  lessons,
+  districts,
+  ashaSteps,
 };

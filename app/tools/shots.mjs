@@ -16,6 +16,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
+const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const repoDir = path.resolve(appDir, "..");
+
 const DEFAULT_SIZE = { width: 1280, height: 800 };
 
 const CATEGORIES = ["object", "food", "animal", "place", "scene", "festival", "hazard", "pattern"];
@@ -216,10 +219,162 @@ const TASKS = {
     { name: "album-places-ferry-square", path: "/p/album?album=album.places&i=4" },
     { name: "album-bihu-picture-1024x600", path: "/p/album?album=album.bihu&i=1", width: 1024, height: 600 },
   ],
+  A13: [
+    ...[1, 2, 3, 4, 5].map((n) => ({ name: `onboarding-step${n}`, path: `/g/onboarding?step=${n}`, fullPage: true })),
+    {
+      name: "consent-two-ledger-rows",
+      path: "/g/consent",
+      fullPage: true,
+      before: async (page) => {
+        await page.evaluate(async () => {
+          const db = window.__xoworoni.db;
+          const base = { patientId: "joymoti", guardianId: "pallabi", prevHash: null, hash: null };
+          await db.consents.add({ ...base, id: "shot-1", at: "2026-12-02T09:30:00", action: "grant", scopes: { games: true, voice: true, camera: true, share: true, research: false }, signature: "drawn", signedName: "Pallabi Bora" });
+          await db.consents.add({ ...base, id: "shot-2", at: "2026-12-02T09:41:00", action: "change", scopes: { games: true, voice: false, camera: true, share: true, research: false } });
+        });
+        await page.waitForSelector("[data-ledger-row='change']");
+        return page.evaluate(() => document.querySelectorAll("[data-ledger-row]").length);
+      },
+    },
+  ],
+  A14: [
+    ...[
+      ["joymoti", "steady"],
+      ["bina", "watch"],
+      ["dhiren", "referred"],
+    ].map(([id, state]) => ({
+      name: `guardian-home-${id}-${state}`,
+      path: "/g",
+      fullPage: true,
+      before: async (page) => {
+        await page.evaluate((pid) => {
+          const cur = JSON.parse(localStorage.getItem("xoworoni.demo") ?? '{"state":{},"version":0}');
+          cur.state.currentPatientId = pid;
+          localStorage.setItem("xoworoni.demo", JSON.stringify(cur));
+        }, id);
+        await page.reload({ waitUntil: "networkidle" });
+        await page.waitForSelector("[data-plain-state]");
+        return page.locator("[data-plain-state]").getAttribute("data-plain-state");
+      },
+    })),
+    { name: "family-album-empty", path: "/g/album" },
+    {
+      name: "family-album-one-photo",
+      path: "/g/album",
+      before: async (page) => {
+        await page.setInputFiles("[data-photo-input]", path.join(appDir, "public/packs/assam/img/japi.jpg"));
+        await page.waitForSelector("[data-photo-draft]");
+        await page.fill("#who", "Test photo");
+        await page.locator("[data-photo-draft] button").first().click();
+        await page.waitForSelector("[data-family-photos='1']");
+        await page.waitForTimeout(300);
+      },
+    },
+    { name: "lessons-list", path: "/g/learn", fullPage: true },
+    { name: "lesson-L2", path: "/g/learn/L2", fullPage: true },
+    ...[
+      ["s1-larger-text", "largerText", "/p?state=home"],
+      ["s2-larger-pictures", "largerPictures", "/p/session?state=learn-all"],
+      ["s3-high-contrast", "highContrast", "/p?state=home"],
+      ["s4-slower-speech", "slowerSpeech", "/p?state=home"],
+      ["s5-louder-vibrate", "louderVibrate", "/p?state=home"],
+      ["s6-left-handed", "leftHanded", "/p?state=home"],
+      ["s7-no-camera-mic", "noCameraMic", "/p/album?album=album.home&i=0"],
+    ].flatMap(([name, key, url]) =>
+      ["before", "after"].map((when) => ({
+        name: `${name}-${when}`,
+        path: url,
+        before: async (page) => {
+          await page.evaluate(
+            ([k, on]) => {
+              const s = { largerText: false, largerPictures: false, highContrast: false, slowerSpeech: false, louderVibrate: false, leftHanded: false, noCameraMic: false };
+              if (on) s[k] = true;
+              return window.__xoworoni.db.patients.update("joymoti", { settings: s });
+            },
+            [key, when === "after"],
+          );
+          await page.reload({ waitUntil: "networkidle" });
+          await page.waitForFunction(() => [...document.querySelectorAll("[data-patient-shell]")].some((e) => e.checkVisibility()));
+          await page.waitForTimeout(700);
+        },
+      })),
+    ),
+    {
+      name: "s1-s2-s3-together-recall-1024x600",
+      path: "/p/session?state=recall-3",
+      width: 1024,
+      height: 600,
+      before: async (page) => {
+        await page.evaluate(() =>
+          window.__xoworoni.db.patients.update("joymoti", {
+            settings: { largerText: true, largerPictures: true, highContrast: true, slowerSpeech: false, louderVibrate: false, leftHanded: false, noCameraMic: false },
+          }),
+        );
+        await page.reload({ waitUntil: "networkidle" });
+        await page.waitForFunction(() => [...document.querySelectorAll("[data-patient-shell]")].some((e) => e.checkVisibility()));
+        await page.waitForTimeout(700);
+      },
+    },
+  ],
+  A15: [
+    { name: "asha-alerts-390x844", path: "/a", width: 390, height: 844, fullPage: true },
+    { name: "asha-alerts-1280x800", path: "/a", fullPage: true },
+    { name: "asha-alert-detail-390x844", path: "/a/patient/dhiren", width: 390, height: 844, fullPage: true },
+    {
+      name: "asha-visited-question-390x844",
+      path: "/a",
+      width: 390,
+      height: 844,
+      before: async (page) => {
+        await page.waitForSelector("[data-alert='bina']");
+        await page.locator("[data-alert='bina'] button").nth(1).click();
+        await page.waitForSelector("[data-outcomes]");
+      },
+    },
+    { name: "sync-before-collect", path: "/a/sync", fullPage: true },
+    {
+      name: "sync-after-collect-no-signal",
+      path: "/a/sync",
+      fullPage: true,
+      before: async (page) => {
+        await page.evaluate(() => {
+          const cur = JSON.parse(localStorage.getItem("xoworoni.demo") ?? '{"state":{},"version":0}');
+          cur.state.network = { village: false, asha4g: false, phc: false };
+          localStorage.setItem("xoworoni.demo", JSON.stringify(cur));
+        });
+        await page.reload({ waitUntil: "networkidle" });
+        await page.waitForSelector("[data-column=tablet] [data-bundle]");
+        await page.locator("[data-collect]").click();
+        await page.waitForFunction(() => document.querySelectorAll("[data-column=asha] [data-bundle]").length === 3, null, { timeout: 15_000 });
+        await page.waitForTimeout(600);
+      },
+    },
+    {
+      name: "sync-after-deliver",
+      path: "/a/sync",
+      fullPage: true,
+      before: async (page) => {
+        await page.waitForSelector("[data-column=tablet] [data-bundle]");
+        await page.locator("[data-collect]").click();
+        await page.waitForFunction(() => document.querySelectorAll("[data-column=asha] [data-bundle]").length === 3, null, { timeout: 15_000 });
+        await page.locator("[data-deliver]").click();
+        await page.waitForFunction(() => document.querySelectorAll("[data-column=clinic] [data-bundle]").length === 3, null, { timeout: 15_000 });
+        await page.waitForTimeout(600);
+      },
+    },
+    { name: "sync-390x844", path: "/a/sync", width: 390, height: 844, fullPage: true },
+    {
+      name: "sync-envelope-dialog",
+      path: "/a/sync",
+      before: async (page) => {
+        await page.waitForSelector("[data-column=tablet] [data-bundle]");
+        await page.locator("button", { hasText: /Open a bundle/ }).click();
+        await page.waitForSelector("[data-envelope]");
+      },
+    },
+  ],
 };
 
-const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const repoDir = path.resolve(appDir, "..");
 
 const taskId = process.argv[2];
 if (!taskId || !TASKS[taskId]) {
@@ -269,6 +424,11 @@ try {
     if (shot.path.startsWith("/p")) {
       await page.waitForFunction(() => [...document.querySelectorAll("[data-patient-shell]")].some((e) => e.checkVisibility()), null, { timeout: 30_000 });
       await page.waitForTimeout(700);
+    }
+    if (shot.path.startsWith("/g") || shot.path.startsWith("/a")) {
+      await page.waitForFunction(async () => (await window.__xoworoni?.db.patients.count()) === 5, null, { timeout: 30_000 });
+      await page.waitForSelector("[data-role-shell] main *", { timeout: 15_000 });
+      await page.waitForTimeout(600);
     }
     if (shot.path.startsWith("/dev/console")) {
       await page.waitForFunction(() => document.querySelector('[data-count="patients"]')?.textContent === "5", null, { timeout: 30_000 });

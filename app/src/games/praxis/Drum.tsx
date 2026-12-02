@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { Button, PackImage, PatientScreen, useContentHeight } from "@/design";
+import { Button, PackImage, PatientScreen, useContentHeight, usePatientPrefs } from "@/design";
 import { useT } from "@/i18n";
 import type { GameResult, StepFrame } from "../types";
 import { drumMetrics, scoreDrum, type DrumTap, type Pad } from "./metrics";
@@ -63,14 +63,15 @@ export function Drum({ picture, frame, onDone, debug }: DrumProps) {
   const endTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(endTimer.current), []);
   const avail = useContentHeight();
-  const padSize = Math.max(176, Math.min(300, avail));
+  const largerText = usePatientPrefs().largerText;
+  const padSize = Math.max(176, Math.min(300, avail - (largerText ? 12 : 0)));
   const showPicture = avail - padSize - 16 >= 100;
 
-  // Demonstration: left, right, left, right... at walking pace, then the person's turn. Each beat is timed from
-  // one fixed start, after a short lead-in while the new screen settles, so the beats stay even.
+  // Demonstration: left, right, left, right... at walking pace, then the person's turn. After a short lead-in
+  // while the new screen settles, each beat is timed from the one before, so a late beat is only late and the
+  // beats never bunch up to catch up.
   useEffect(() => {
     if (phase !== "demo" || debug) return;
-    const start = performance.now() + LEAD_IN_MS;
     let beat = 0;
     let timer: number;
     const tick = () => {
@@ -82,7 +83,7 @@ export function Drum({ picture, frame, onDone, debug }: DrumProps) {
       setLit(beat % 2 === 0 ? "left" : "right");
       drumThump(0.5);
       beat++;
-      timer = window.setTimeout(tick, Math.max(0, start + beat * BEAT_MS - performance.now()));
+      timer = window.setTimeout(tick, BEAT_MS);
     };
     timer = window.setTimeout(tick, LEAD_IN_MS);
     return () => window.clearTimeout(timer);

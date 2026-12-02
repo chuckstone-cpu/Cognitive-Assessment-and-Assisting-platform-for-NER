@@ -17,7 +17,17 @@ interface SpeechState {
 
 export const useSpeechStore = create<SpeechState>(() => ({ speaking: false, voice: null }));
 
-const RATE = 0.85; // rule A2
+let prefs = { rate: 0.85, volume: 0.8, vibrate: false }; // rule A2: about 0.85 of normal speed
+
+/** Guardian settings S4 (slower speech: 0.7) and S5 (louder, and a buzz at every prompt). */
+export function setSpeechPrefs(p: { slower: boolean; louder: boolean }): void {
+  prefs = { rate: p.slower ? 0.7 : 0.85, volume: p.louder ? 1 : 0.8, vibrate: p.louder };
+}
+
+/** For the demo console and tests: what speech is currently set to. */
+export function getSpeechPrefs() {
+  return { ...prefs };
+}
 const PAUSE_MS = 300; // rule A2
 
 const recordingCache = new Map<string, Promise<boolean>>();
@@ -90,6 +100,14 @@ export function stopSpeaking(): void {
 export function speak(opts: { packId: string; key: string; text: string; lang: Lang }): void {
   stopSpeaking();
   const mine = ++token;
+  // Browsers refuse vibration before the first touch on the page, so only ask once there has been one.
+  if (prefs.vibrate && (navigator.userActivation?.hasBeenActive ?? true)) {
+    try {
+      navigator.vibrate?.(60);
+    } catch {
+      // No vibration here.
+    }
+  }
   useSpeechStore.setState({ speaking: true });
   timer = window.setTimeout(async () => {
     try {
@@ -98,6 +116,8 @@ export function speak(opts: { packId: string; key: string; text: string; lang: L
         if (await hasRecording(url)) {
           if (mine !== token) return;
           const clip = new Audio(url);
+          clip.volume = prefs.volume;
+          clip.playbackRate = prefs.rate / 0.85;
           audio = clip;
           clip.onended = clip.onerror = () => finish(mine);
           useSpeechStore.setState({ voice: { kind: "recording" } });
@@ -115,7 +135,8 @@ export function speak(opts: { packId: string; key: string; text: string; lang: L
       const u = new SpeechSynthesisUtterance(opts.text);
       u.voice = picked.voice;
       u.lang = picked.voice.lang;
-      u.rate = RATE;
+      u.rate = prefs.rate;
+      u.volume = prefs.volume;
       u.onend = u.onerror = () => finish(mine);
       useSpeechStore.setState({ voice: { kind: picked.kind, name: picked.voice.name } });
       window.speechSynthesis.speak(u);

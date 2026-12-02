@@ -4,6 +4,7 @@ import { useLang, type Translated } from "@/i18n";
 import { usePack } from "@/pack";
 import { GamosaBorder } from "./brand";
 import { PackImage } from "./PackImage";
+import { usePatientPrefs } from "./prefs";
 import { armScreenGuard, PatientModeContext, usePress } from "./usePress";
 
 // Patient-area controls. Sizes and positions follow 04_ELDERLY_UI_GUIDELINES (rules L3, T1, T2, H1, H2).
@@ -238,6 +239,8 @@ interface PatientShellProps {
  * Nothing scrolls. Browser gestures are blocked (rule T11).
  */
 export function PatientShell(props: PatientShellProps) {
+  const prefs = usePatientPrefs();
+  const leftHanded = props.leftHanded ?? prefs.leftHanded;
   useLayoutEffect(() => {
     armScreenGuard();
   }, [props.screenKey]);
@@ -277,6 +280,10 @@ export function PatientShell(props: PatientShellProps) {
     <PatientModeContext.Provider value={true}>
       <div
         data-patient-shell
+        data-larger-text={prefs.largerText || undefined}
+        data-larger-pictures={prefs.largerPictures || undefined}
+        data-high-contrast={prefs.highContrast || undefined}
+        data-left-handed={leftHanded || undefined}
         className="patient-area fixed inset-0 flex flex-col overflow-hidden bg-surface text-ink"
         onContextMenu={(e) => e.preventDefault()}
         onDragStart={(e) => e.preventDefault()}
@@ -298,7 +305,7 @@ export function PatientShell(props: PatientShellProps) {
         {props.noFooter ? (
           <div className="h-8 shrink-0" />
         ) : (
-          <footer className={`flex h-[128px] shrink-0 items-start justify-between px-8 ${props.leftHanded ? "flex-row-reverse" : ""}`}>
+          <footer className={`flex h-[128px] shrink-0 items-start justify-between px-8 ${leftHanded ? "flex-row-reverse" : ""}`}>
             <div className="flex h-24 items-end">{props.helper && <HelperStrip>{props.helper}</HelperStrip>}</div>
             <div className="flex h-24 items-end">{props.action}</div>
           </footer>

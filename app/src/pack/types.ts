@@ -121,6 +121,10 @@ export interface Pack {
   /** Picture on the session-finished screen (section 7.4). */
   donePicture: string;
   demo: DemoPeople;
+  /** Districts for the onboarding dropdown. */
+  districts: string[];
+  /** ASHA "what to do" steps per alert rule (section 9 of the pack doc). */
+  ashaSteps: Record<"decline" | "voice" | "belowCutoff", Record<Lang, string>[]>;
   judgmentScenarios: Scenario[];
   albums: Album[];
   lessons: Lesson[];

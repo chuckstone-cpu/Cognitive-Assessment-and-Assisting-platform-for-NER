@@ -143,7 +143,7 @@ export function Language({ cues, frame, onDone, simulate, debug }: LanguageProps
       <div data-screen={started ? "language-listening" : "language-cue"} data-count={count} className="flex flex-1 items-center justify-center gap-8">
         {!started &&
           cues.map((id) => (
-            <div key={id} style={{ width: "var(--choice-w)" }} className="transition-opacity duration-1000" data-cue={id}>
+            <div key={id} style={{ width: "min(var(--choice-w), 270px)" }} className="transition-opacity duration-1000" data-cue={id}>
               <PackImage id={id} size="tile" showLabel eager />
             </div>
           ))}

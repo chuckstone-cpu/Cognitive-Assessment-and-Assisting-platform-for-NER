@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight, Images, Mic } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { BigChoice, Button, PackImage, PatientScreen, useContentHeight } from "@/design";
+import { BigChoice, Button, PackImage, PatientScreen, useContentHeight, usePatientPrefs } from "@/design";
 import { db, useCurrentPatient, useLive, type FamilyPhotoRow } from "@/data";
 import { useLang, useSpeak, useT, type Translated } from "@/i18n";
 import { usePack } from "@/pack";
@@ -18,7 +18,7 @@ interface AlbumView {
 }
 
 const FAMILY = "album.family";
-const PER_PAGE = 4; // rule L4
+const PER_PAGE = 4; // rule L4 (two with the guardian's "larger pictures" setting, S2)
 
 /** Object URLs for the family photos kept on this tablet, released when they change. */
 function useFamilyPictures(photos: FamilyPhotoRow[] | undefined): Picture[] {
@@ -61,6 +61,7 @@ export function AlbumPage() {
   const avail = useContentHeight();
   const [listening, setListening] = useState(false);
   const [page, setPage] = useState(0);
+  const prefs = usePatientPrefs();
 
   const albums: AlbumView[] = useMemo(() => {
     const list: AlbumView[] = pack.albums.map((a) => ({
@@ -139,17 +140,20 @@ export function AlbumPage() {
               {next.text}
             </Button>
             {/* Phase A: the microphone only animates. From task B3 it feeds the voice measurements, with consent. */}
-            <Button size="xl" variant="secondary" icon={Mic} lang={talk.lang} onPress={() => setListening((v) => !v)} className={listening ? "speaking" : ""}>
-              {talk.text}
-            </Button>
+            {!prefs.noCameraMic && (
+              <Button size="xl" variant="secondary" icon={Mic} lang={talk.lang} onPress={() => setListening((v) => !v)} className={listening ? "speaking" : ""}>
+                {talk.text}
+              </Button>
+            )}
           </div>
         </div>
       </PatientScreen>
     );
   }
 
-  const pages = Math.max(1, Math.ceil(albums.length / PER_PAGE));
-  const shown = albums.slice(page * PER_PAGE, page * PER_PAGE + PER_PAGE);
+  const perPage = prefs.largerPictures ? 2 : PER_PAGE;
+  const pages = Math.max(1, Math.ceil(albums.length / perPage));
+  const shown = albums.slice(page * perPage, page * perPage + perPage);
   const next = tr("common.next");
   return (
     <PatientScreen

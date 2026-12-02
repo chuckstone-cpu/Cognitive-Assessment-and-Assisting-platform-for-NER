@@ -1,5 +1,7 @@
 import { createBrowserRouter } from "react-router-dom";
 import { AssetsPage, ComponentsPage, ConsolePage, PatientSamplePage } from "@/features/dev";
+import { ConsentPage, FamilyAlbumPage, GuardianHomePage, LessonPage, LessonsPage, OnboardingPage } from "@/features/guardian";
+import { AlertDetailPage, AlertsPage, SyncPage } from "@/features/asha";
 import { RolePickerPage } from "@/features/landing";
 import { AlbumPage, DonePage, HomePage, SessionPage } from "@/features/patient";
 import { NotFoundPage, RolePlaceholder } from "@/features/RolePlaceholder";
@@ -15,17 +17,17 @@ export const router = createBrowserRouter([
   { path: "/p/album", element: <AlbumPage /> },
 
   // Family (A13, A14)
-  { path: "/g/onboarding", element: <RolePlaceholder role="guardian" title="consent.title" task="A13" /> },
-  { path: "/g", element: <RolePlaceholder role="guardian" title="role.guardian" task="A14" guardianHome /> },
-  { path: "/g/album", element: <RolePlaceholder role="guardian" title="g.album.title" task="A14" /> },
-  { path: "/g/learn", element: <RolePlaceholder role="guardian" title="g.learn.title" task="A14" /> },
-  { path: "/g/learn/:id", element: <RolePlaceholder role="guardian" title="g.learn.title" task="A14" /> },
-  { path: "/g/consent", element: <RolePlaceholder role="guardian" title="consent.title" task="A13" /> },
+  { path: "/g/onboarding", element: <OnboardingPage /> },
+  { path: "/g", element: <GuardianHomePage /> },
+  { path: "/g/album", element: <FamilyAlbumPage /> },
+  { path: "/g/learn", element: <LessonsPage /> },
+  { path: "/g/learn/:id", element: <LessonPage /> },
+  { path: "/g/consent", element: <ConsentPage /> },
 
   // ASHA worker (A15)
-  { path: "/a", element: <RolePlaceholder role="asha" title="role.asha" task="A15" /> },
-  { path: "/a/patient/:id", element: <RolePlaceholder role="asha" title="a.detail.title" task="A15" /> },
-  { path: "/a/sync", element: <RolePlaceholder role="asha" title="a.sync" task="A15" /> },
+  { path: "/a", element: <AlertsPage /> },
+  { path: "/a/patient/:id", element: <AlertDetailPage /> },
+  { path: "/a/sync", element: <SyncPage /> },
 
   // Clinic (A16)
   { path: "/c", element: <RolePlaceholder role="clinic" title="role.clinic" task="A16" /> },

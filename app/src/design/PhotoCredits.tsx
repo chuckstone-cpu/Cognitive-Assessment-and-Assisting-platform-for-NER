@@ -28,7 +28,7 @@ export function PhotoCreditsButton() {
 
   return (
     <>
-      <Button variant="quiet" icon={Camera} onPress={() => setOpen(true)} lang={label.lang}>
+      <Button variant="quiet" size="lg" icon={Camera} onPress={() => setOpen(true)} lang={label.lang}>
         {label.text}
       </Button>
       <Dialog open={open} wide title={<span lang={label.lang}>{label.text}</span>} onClose={() => setOpen(false)}>

@@ -42,7 +42,7 @@ export function RoleShell({ roleName, tone = "plain", underHeader, narrow, foote
       <main className={`mx-auto w-full flex-1 px-4 py-6 ${narrow ? "max-w-[520px]" : "max-w-[1120px]"}`}>{children}</main>
       <footer className="mx-auto flex w-full max-w-[1120px] flex-wrap items-center gap-6 px-4 py-4">
         {footerExtra}
-        <Link to="/dev/console" lang={demo.lang} className="text-[18px] font-bold text-info underline">
+        <Link to="/dev/console" lang={demo.lang} className="inline-flex min-h-[56px] items-center px-2 text-[18px] font-bold text-ink underline">
           {demo.text}
         </Link>
       </footer>

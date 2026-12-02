@@ -1,7 +1,7 @@
 import { Footprints, HeartHandshake, Stethoscope, Tablet, type LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { AppMark, GamosaBorder, LangToggle, PackImage, PhotoCreditsButton } from "@/design";
-import { hasGuardianConsent } from "@/features/guardian";
+import { useConsent, useCurrentPatient } from "@/data";
 import { useT } from "@/i18n";
 
 // Role picker, the demo landing page (01_BUILD_SPEC section 7.1). A judge chooses whose device to look at.
@@ -38,13 +38,15 @@ function Card({ card }: { card: RoleCard }) {
 
 export function RolePickerPage() {
   const { tr } = useT();
+  const { patientId } = useCurrentPatient();
+  const { active: consentGiven } = useConsent(patientId);
   const tagline = tr("app.tagline");
   const disclaimer = tr("app.disclaimer");
   const demo = tr("ui.demoConsole");
 
   const cards: RoleCard[] = [
     { icon: Tablet, title: "role.patient", sub: "role.patient.sub", to: "/p" },
-    { icon: HeartHandshake, title: "role.guardian", sub: "role.guardian.sub", to: hasGuardianConsent() ? "/g" : "/g/onboarding" },
+    { icon: HeartHandshake, title: "role.guardian", sub: "role.guardian.sub", to: consentGiven ? "/g" : "/g/onboarding" },
     { icon: Footprints, title: "role.asha", sub: "role.asha.sub", to: "/a" },
     { icon: Stethoscope, title: "role.clinic", sub: "role.clinic.sub", to: "/c" },
   ];

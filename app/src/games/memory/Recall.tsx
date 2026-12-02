@@ -1,6 +1,6 @@
 import { ArrowRight, Check } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BigChoice, Button, PatientScreen, useShortScreen } from "@/design";
+import { BigChoice, Button, PatientScreen, usePatientPrefs, useShortScreen } from "@/design";
 import { makeRng } from "@/data/rng";
 import { useSpeak, useSpeechStore, useT } from "@/i18n";
 import type { GameResult, StepFrame } from "../types";
@@ -24,7 +24,10 @@ interface RecallProps {
 export function MemoryRecall({ item, frame, seed, onDone, debugSelected }: RecallProps) {
   const { tr } = useT();
   const { stop } = useSpeak();
-  const short = useShortScreen();
+  const shortScreen = useShortScreen();
+  // Short screens, and guardian setting S2 (larger pictures, rule P6), show the eight as two screens of four.
+  const largerPictures = usePatientPrefs().largerPictures;
+  const short = shortScreen || largerPictures;
   const order = useMemo(() => makeRng(`recall:${seed}`).shuffle([...item.targets, ...item.distractors]), [item, seed]);
   const [selected, setSelected] = useState<string[]>(() => order.slice(0, debugSelected ?? 0));
   const [page, setPage] = useState(0);
@@ -101,9 +104,9 @@ export function MemoryRecall({ item, frame, seed, onDone, debugSelected }: Recal
       action={action}
     >
       {short ? (
-        <div data-screen="recall" data-recall-page={page} className="flex items-start justify-center gap-8">
+        <div data-screen="recall" data-recall-page={page} className={`flex items-start justify-center ${shortScreen ? "gap-8" : "gap-10"}`}>
           {visible.map((id) => (
-            <BigChoice key={id} assetId={id} selected={selected.includes(id)} onPress={() => toggle(id)} />
+            <BigChoice key={id} assetId={id} width={shortScreen ? undefined : "270px"} selected={selected.includes(id)} onPress={() => toggle(id)} />
           ))}
         </div>
       ) : (

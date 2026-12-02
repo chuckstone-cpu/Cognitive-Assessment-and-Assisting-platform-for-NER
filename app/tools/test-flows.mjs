@@ -170,6 +170,7 @@ try {
     if (page.url().endsWith("/p/done")) break;
     await sleep(page, 650);
     const s = await screen(page);
+    if (s.screen === "done") break; // the finished screen can appear a moment before the address changes
     if (s.screen === "intro") {
       order.push(s.step);
       await clickMain(page);

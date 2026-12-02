@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { usePress } from "./usePress";
 
 export type ButtonVariant = "primary" | "secondary" | "quiet";
-export type ButtonSize = "xl" | "md";
+export type ButtonSize = "xl" | "lg" | "md";
 
 interface ButtonProps {
   variant?: ButtonVariant;
@@ -28,6 +28,8 @@ const VARIANT: Record<ButtonVariant, string> = {
 
 const SIZE: Record<ButtonSize, string> = {
   xl: "min-h-[96px] min-w-[240px] px-8 gap-4 text-[28px]",
+  /** Family and ASHA areas: 56px targets, 18px text (04_ELDERLY_UI_GUIDELINES section 12). */
+  lg: "min-h-[56px] px-6 gap-3 text-[18px]",
   md: "min-h-[48px] px-5 gap-2 text-[16px]",
 };
 
@@ -46,7 +48,7 @@ export function Button({
   children,
 }: ButtonProps) {
   const { pressProps } = usePress(onPress, { disabled, onDisabledPress });
-  const icon = Icon && <Icon size={size === "xl" ? 36 : 20} strokeWidth={2.5} aria-hidden className="shrink-0" />;
+  const icon = Icon && <Icon size={size === "xl" ? 36 : size === "lg" ? 24 : 20} strokeWidth={2.5} aria-hidden className="shrink-0" />;
   return (
     <button
       type="button"

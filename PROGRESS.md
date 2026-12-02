@@ -17,6 +17,9 @@ One line per task. Statuses: DONE, DONE WITH GAPS, BLOCKED.
 | A10 | Game 2: Body | DONE WITH GAPS | 2026-12-01 | [reports/A10/](reports/A10/) |
 | A11 | Game 6: Animal names and full session | DONE WITH GAPS | 2026-12-01 | [reports/A11/](reports/A11/) |
 | A12 | Memory album | DONE WITH GAPS | 2026-12-01 | [reports/A12/](reports/A12/) |
+| A13 | Guardian onboarding and consent (GATE) | DONE WITH GAPS | 2026-12-02 | [reports/A13/](reports/A13/) |
+| A14 | Guardian home, family album, care lessons | DONE WITH GAPS | 2026-12-02 | [reports/A14/](reports/A14/) |
+| A15 | ASHA alerts and sync screen | DONE WITH GAPS | 2026-12-02 | [reports/A15/](reports/A15/) |
 
 ## Open gaps
 
@@ -31,11 +34,11 @@ Carried forward until closed.
 | 6 | A1 | Pictures are served at original size (33 MB for 90 files, largest 1.1 MB). The optional 480px and 960px copies (02_ASSAM_PACK 4.1 rule 5) are not generated yet; to be decided before the offline work in A17. | Open |
 | 4 | 02_ASSAM_PACK 3 and 8 | All Assamese strings need a native-speaker check; care-lesson step text is `TODO-AS`. | Open |
 | 7 | A2 | White text on the brand fills was 6.83:1 against the audit's 7:1. Decided by the project owner on 2026-11-29: white text on `--c-primary`, `--c-positive`, `--c-info` needs 4.5:1; all other patient text 7:1. Audit updated. | Closed |
-| 8 | A2, A3 | Strings not in the pack doc, English only, Assamese `TODO-AS` (all in `app/src/pack/assam/stringsExtra.ts`): ui.step, ui.close, ui.demo, ui.demoConsole, ui.photoCredits, ui.photoCredits.intro, .picture, .author, .licence, .source, .noAuthor, .open, ui.placeholder, ui.notFound, ui.backToStart, g.album.title, a.detail.title, c.record.title., plus for the patient area (A5): p.partOfDay.morning, .midday, .evening, teach.speaker, teach.picture, teach.button, teach.again, p.stopToday, g5.intro. **These show in English inside the patient area until a native speaker writes them.** The ASHA's full name in Assamese is also TODO-AS (pack people.ts)., plus common.undo ("Undo", drawing game, A9)., plus album.talk ("Talk about it", album viewer, A12). | Open |
-| 9 | A2 | `Button md` is 48px high (01_BUILD_SPEC 6.3) but the family and ASHA areas need 56px targets (04 section 12). To settle before A13. | Open |
+| 8 | A2, A3 | Strings not in the pack doc, English only, Assamese `TODO-AS` (all in `app/src/pack/assam/stringsExtra.ts`): ui.step, ui.close, ui.demo, ui.demoConsole, ui.photoCredits, ui.photoCredits.intro, .picture, .author, .licence, .source, .noAuthor, .open, ui.placeholder, ui.notFound, ui.backToStart, g.album.title, a.detail.title, c.record.title., plus for the patient area (A5): p.partOfDay.morning, .midday, .evening, teach.speaker, teach.picture, teach.button, teach.again, p.stopToday, g5.intro. **These show in English inside the patient area until a native speaker writes them.** The ASHA's full name in Assamese is also TODO-AS (pack people.ts)., plus common.undo ("Undo", drawing game, A9)., plus album.talk ("Talk about it", album viewer, A12)., plus about 150 family, ASHA and sync strings for A13 to A15, all in `app/src/pack/assam/stringsRoles.ts`. **The family and ASHA screens show mostly English in Assamese mode until these are written.** | Open |
+| 9 | A2 | `Button md` was 48px; the family and ASHA areas now use a new `lg` size (56px, 18px text). The language toggle and footer links are 56px too. | Closed |
 | 10 | A3 | The manifest has no author for `market` (CC BY 2.0, which requires attribution). The credits dialog says "Not recorded in the manifest". The author needs to be read from https://commons.wikimedia.org/wiki/File:Assamveggie.jpg and added to the manifest by the human. | Open |
 | 11 | A3 | `speak()` is built but no voice was heard: the test browser has no voices, so every prompt fell back to silence. To be checked on the target tablet and in desktop Chrome. Chrome also refuses speech until the first touch on a page, so the on-arrival prompt of the very first screen may be silent. | Open |
-| 12 | A3 | The Family card opens onboarding every time, because there is no consent record until A13. | Open |
+| 12 | A3 | The Family card opened onboarding every time. Since A13 it opens /g once consent is in place. | Closed |
 | 13 | A5 | The spec says to speak `p.greeting.audio` and `p.finished.audio`; those keys are not in the pack, so the screens speak `p.greeting` and `p.finished.title`. Recordings (task C4) can use these keys. | Open |
 | 14 | A5 | Only Joymoti has a guardian (the spec names one). The family screen for the other patients shows the phone picture without a name, and the ASHA detail (A15) will have no guardian phone for them. | Open |
 | 15 | A5 | The sound check on first run (rule A7: "could they hear it?", louder / fine) is not built. | Open |
@@ -56,3 +59,11 @@ Carried forward until closed.
 | 30 | A11 | The helper's +1 counter has a 250ms repeat guard instead of 600ms (rule T6), so a family member counting quickly does not lose names. Patient controls keep 600ms. | Open |
 | 31 | A12 | In the viewer the gentle prompt is the instruction line at the top (rule L3), not under the picture; the picture's word is under the picture. The word and the prompt are spoken together. | Open |
 | 32 | A12 | `ferry` carries a quality note, so in the viewer it is shown square (tile) rather than large. | Open |
+| 33 | A13 | The Assam district list (35 districts, with Sribhumi shown as "Sribhumi (Karimganj)") is not in the pack doc; it needs checking by the team. | Open |
+| 34 | A13 | Withdraw-and-delete keeps the patient's name and one "withdraw" ledger entry; everything else recorded about the patient is deleted. The "Verify the record" button is shown disabled until the hash chain (task C1). The signature drawing is not stored, only that it was drawn. | Open |
+| 35 | A14 | Plain states: an ASHA visit alert (sustained decline, sudden voice change) gives "referred"; a clinic-review alert (low score twice) gives "watch"; otherwise "steady". So Dhiren and Rupali are referred, Bina is watch, Joymoti and Abdul are steady (Abdul's card also says "No games for 5 days"). The spec does not say which seeded patient should show "watch"; please confirm. | Open |
+| 36 | A14 | Section 12 allows no numbers on the guardian screens except "N of 7 days", so the album card shows thumbnails instead of a photo count, the lesson cards leave out "2 min", and step numbers are kept only inside a lesson. | Open |
+| 37 | A14 | S4 (slower speech) and S5 (louder, vibrate) change sound, not the screen; they are checked by capturing the speech rate, volume and vibration calls, not by screenshots. S7 removes the album's talk button (the games already use helper buttons in Phase A). | Open |
+| 38 | A14 | With larger text on 1024x600, picture tiles use the smallest allowed size (178px) with a wide crop so two-line labels fit. | Open |
+| 39 | A15 | "N are fine" counts the 5 seeded patients without an ASHA alert (the spec's example says 47). Only Joymoti has a family phone; the other alert details say "No family contact on record". | Open |
+| 40 | A15 | Bundles move between local stores (simulated, as in the spec). Their SHA-256 and ciphertext stay empty until task C3; the envelope says so with a SIMULATED chip. | Open |

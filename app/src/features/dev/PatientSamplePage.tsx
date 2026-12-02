@@ -1,7 +1,7 @@
 import { Check, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { BigChoice, Button, HelperButton, PatientShell } from "@/design";
+import { BigChoice, Button, HelperButton, PatientShell, usePatientPrefs } from "@/design";
 import { useT } from "@/i18n";
 
 // A stand-in patient screen for the elderly-UI audit until real patient screens exist (task A2):
@@ -19,6 +19,8 @@ export function PatientSamplePage() {
   const [selected, setSelected] = useState<string[]>([]);
   const [speaking, setSpeaking] = useState(false);
   const [doneCount, setDoneCount] = useState(0);
+  // Like the real screens: two choices to a screen with the guardian's "larger pictures" setting (S2).
+  const largerPictures = usePatientPrefs().largerPictures;
 
   const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const pulse = () => {
@@ -54,7 +56,7 @@ export function PatientSamplePage() {
       }
     >
       <div className="flex items-start justify-center gap-8">
-        {CHOICES.map((id) => (
+        {CHOICES.slice(0, largerPictures ? 2 : 4).map((id) => (
           <BigChoice key={id} assetId={id} selected={selected.includes(id)} onPress={() => toggle(id)} />
         ))}
       </div>

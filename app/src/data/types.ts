@@ -9,6 +9,27 @@ export const DOMAINS: Domain[] = ["memory", "body", "praxis", "drawing", "judgme
 /** RUDAS-style maximum per domain (section 7.14). They sum to 30. */
 export const DOMAIN_MAX: Record<Domain, number> = { memory: 8, body: 5, praxis: 2, drawing: 3, judgment: 4, language: 8 };
 
+/** Per-patient "Make it easier" settings (04_ELDERLY_UI_GUIDELINES section 12, S1 to S7). */
+export interface PatientSettings {
+  largerText: boolean;
+  largerPictures: boolean;
+  highContrast: boolean;
+  slowerSpeech: boolean;
+  louderVibrate: boolean;
+  leftHanded: boolean;
+  noCameraMic: boolean;
+}
+
+export const DEFAULT_PATIENT_SETTINGS: PatientSettings = {
+  largerText: false,
+  largerPictures: false,
+  highContrast: false,
+  slowerSpeech: false,
+  louderVibrate: false,
+  leftHanded: false,
+  noCameraMic: false,
+};
+
 export interface PatientRow {
   id: string;
   name: Record<Lang, string>;
@@ -24,6 +45,13 @@ export interface PatientRow {
   story: Story;
   /** The first-run teaching screens (rule N5) have been completed. */
   taught: boolean;
+  /** Filled in by the guardian at onboarding (task A13). */
+  village_as?: string;
+  hearingNote?: boolean;
+  sightNote?: boolean;
+  preferredLanguage?: string;
+  schoolingYears?: "0" | "1-6" | "7+";
+  settings?: PatientSettings;
 }
 
 export interface GuardianRow {
@@ -128,6 +156,9 @@ export interface ConsentRow {
   scopes: ConsentScopes;
   prevHash: string | null;
   hash: string | null;
+  /** On the first (grant) entry: how the guardian signed. The drawing itself is not stored. */
+  signature?: "drawn" | "typed";
+  signedName?: string;
 }
 
 export interface BundleRow {
@@ -145,6 +176,8 @@ export interface BundleRow {
   sha256: string | null;
   payloadCipher: string | null;
   iv: string | null;
+  /** When the tablet was shown the health centre's delivery receipt (on the next collect after delivery). */
+  receiptAt?: string;
 }
 
 export interface FamilyPhotoRow {

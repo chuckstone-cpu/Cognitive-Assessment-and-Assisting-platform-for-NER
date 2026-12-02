@@ -93,8 +93,8 @@ export function Toggle(props: { checked: boolean; onChange: (next: boolean) => v
         </span>
       </span>
       <span>
-        <span className="r-body block font-bold text-ink">{props.label}</span>
-        {props.description && <span className="r-small block text-ink-soft">{props.description}</span>}
+        <span className="block text-[18px] font-bold text-ink">{props.label}</span>
+        {props.description && <span className="block text-[18px] text-ink">{props.description}</span>}
       </span>
     </button>
   );
@@ -108,7 +108,7 @@ function LangButton({ label, lang, selected, onPress }: { label: string; lang: s
       aria-pressed={selected}
       {...pressProps}
       lang={lang}
-      className={`press inline-flex min-h-[48px] items-center gap-1 px-4 text-[16px] ${selected ? "bg-ink font-bold text-card" : "bg-card font-normal text-ink"}`}
+      className={`press inline-flex min-h-[56px] items-center gap-1 px-4 text-[18px] ${selected ? "bg-ink font-bold text-card" : "bg-card font-normal text-ink"}`}
     >
       {selected && <Check size={16} strokeWidth={3} aria-hidden />}
       {label}

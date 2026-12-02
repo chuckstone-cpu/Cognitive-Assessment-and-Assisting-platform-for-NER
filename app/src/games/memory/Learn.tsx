@@ -1,6 +1,6 @@
 import { ArrowRight, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { BigChoice, Button, HelperButton, PackImage, PatientScreen } from "@/design";
+import { BigChoice, Button, HelperButton, PackImage, PatientScreen, usePatientPrefs } from "@/design";
 import { useLang, useSpeak, useT } from "@/i18n";
 import { usePack } from "@/pack";
 import type { GameResult, StepFrame } from "../types";
@@ -29,6 +29,7 @@ export function MemoryLearn({ item, frame, onDone, debug }: LearnProps) {
   const lang = useLang();
   const { tr } = useT();
   const { sayText, stop } = useSpeak();
+  const prefs = usePatientPrefs();
   const [phase, setPhase] = useState<LearnPhase>(
     debug ? (debug.phase === "show" ? { kind: "show", index: debug.index } : { kind: "tap" }) : { kind: "show", index: 0 },
   );
@@ -68,10 +69,17 @@ export function MemoryLearn({ item, frame, onDone, debug }: LearnProps) {
     stop();
     setRepeats((r) => r + 1);
     setTouched([]);
+    setTapPage(0);
     setPhase({ kind: "show", index: 0 });
   };
 
   const allTouched = touched.length === item.targets.length;
+  // Guardian setting S2 (larger pictures): at most two to choose from on a screen.
+  const perPage = prefs.largerPictures ? 2 : item.targets.length;
+  const [tapPage, setTapPage] = useState(0);
+  const visibleTargets = item.targets.slice(tapPage * perPage, tapPage * perPage + perPage);
+  const pageTouched = visibleTargets.every((id) => touched.includes(id));
+  const lastTapPage = (tapPage + 1) * perPage >= item.targets.length;
   const next = tr("common.next");
 
   if (phase.kind === "show") {
@@ -97,7 +105,7 @@ export function MemoryLearn({ item, frame, onDone, debug }: LearnProps) {
 
   return (
     <PatientScreen
-      screenKey={`learn-tap-${repeats}`}
+      screenKey={`learn-tap-${repeats}-${tapPage}`}
       instruction="g1.tapEach"
       onHome={frame.onHome}
       onIdleRest={frame.onIdleRest}
@@ -105,7 +113,11 @@ export function MemoryLearn({ item, frame, onDone, debug }: LearnProps) {
       progress={frame.progress}
       helper={repeats < MAX_REPEATS ? <HelperButton icon={RotateCcw} label={tr("common.again")} onPress={showAgain} /> : undefined}
       action={
-        allTouched ? (
+        pageTouched && !lastTapPage ? (
+          <Button size="xl" icon={ArrowRight} iconSide="right" lang={next.lang} onPress={() => setTapPage((p) => p + 1)}>
+            {next.text}
+          </Button>
+        ) : allTouched ? (
           <Button
             size="xl"
             icon={ArrowRight}
@@ -126,7 +138,7 @@ export function MemoryLearn({ item, frame, onDone, debug }: LearnProps) {
       }
     >
       <div data-screen="learn-tap" className="flex items-start justify-center gap-8">
-        {item.targets.map((id) => (
+        {visibleTargets.map((id) => (
           <BigChoice key={id} assetId={id} selected={touched.includes(id)} onPress={() => touch(id)} />
         ))}
       </div>

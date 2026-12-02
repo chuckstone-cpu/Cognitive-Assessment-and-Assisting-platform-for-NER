@@ -89,6 +89,34 @@ body {
   animation: speak-pulse 1600ms ease-in-out infinite;
 }
 
+/* Guardian settings for the patient area (04_ELDERLY_UI_GUIDELINES section 12). */
+/* S1 larger text: all patient text plus 20%. */
+.patient-area[data-larger-text] .p-title { font-size: 48px; }
+.patient-area[data-larger-text] .p-instruction { font-size: 38.4px; }
+.patient-area[data-larger-text] .p-label { font-size: 33.6px; }
+.patient-area[data-larger-text] .p-body { font-size: 28.8px; }
+.patient-area[data-larger-text] [class~="text-[28px]"] { font-size: 33.6px; }
+/* S2 larger pictures: bigger choice tiles (at most two to a screen, set in the games). */
+.patient-area[data-larger-pictures] { --choice-w: 340px; }
+@media (max-height: 700px) {
+  .patient-area[data-larger-pictures] { --choice-w: 190px; }
+  .patient-area[data-larger-text] { --choice-w: 178px; }
+  .patient-area[data-larger-text] [data-choice] [data-pack-image] > div { aspect-ratio: auto !important; height: 112px; }
+}
+/* S3 high contrast (rule C8): pure white surfaces, 5px borders, bold text, 8px pressed outline. */
+.patient-area[data-high-contrast] { background: var(--c-card); }
+.patient-area[data-high-contrast] * { font-weight: 700 !important; }
+.patient-area[data-high-contrast] [data-choice],
+.patient-area[data-high-contrast] [data-round],
+.patient-area[data-high-contrast] button { border-width: 5px; }
+.patient-area[data-high-contrast] .press[data-pressed="true"] { outline-width: 8px; }
+
+/* Sync screen: a bundle card slides into its new column (01_BUILD_SPEC section 7.12). */
+@keyframes bundle-in {
+  from { transform: translateX(-24px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
 /* Animal-names microphone: a slow breathing ring, and a gentle swell at each counted name (rules G6, M6). */
 @keyframes mic-breathe {
   0%, 100% { transform: scale(1); opacity: 0.55; }

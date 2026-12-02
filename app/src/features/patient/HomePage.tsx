@@ -1,7 +1,7 @@
 import { ArrowRight, Check, Hand, Images, Phone, Play, Pointer, Smartphone, Volume2 } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { BigChoice, Button, HelperButton, IconTile, PackImage, PatientScreen } from "@/design";
+import { BigChoice, Button, HelperButton, IconTile, PackImage, PatientScreen, usePatientPrefs } from "@/design";
 import { db, markTaught, useCurrentPatient, useDemoClock, useLive, type GuardianRow } from "@/data";
 import { useLang, useSpeak, useT } from "@/i18n";
 import { usePack } from "@/pack";
@@ -93,6 +93,7 @@ export function HomePage() {
   const clock = useDemoClock();
   const { tr } = useT();
   const { say } = useSpeak();
+  const prefs = usePatientPrefs();
   const doneToday = useLive(
     async () => (await db.sessions.where("[patientId+date]").equals([patientId, clock.today]).filter((s) => s.complete).count()) > 0,
     [patientId, clock.today],
@@ -131,7 +132,7 @@ export function HomePage() {
   const album = tr("p.album");
   const family = tr("p.family");
   const start = tr(done ? "p.done.today" : "p.start");
-  const pictureSide = "min(40vw, calc(100vh - 360px))";
+  const pictureSide = prefs.largerText ? "min(34vw, calc(100vh - 420px))" : "min(40vw, calc(100vh - 360px))";
 
   return (
     <PatientScreen
