@@ -121,6 +121,8 @@ export interface Pack {
   /** Picture on the session-finished screen (section 7.4). */
   donePicture: string;
   demo: DemoPeople;
+  /** Keys that have a recorded clip in public/packs/<pack>/audio/<key>.mp3 (task C4). */
+  audioClips: string[];
   /** Districts for the onboarding dropdown. */
   districts: string[];
   /** ASHA "what to do" steps per alert rule (section 9 of the pack doc). */

@@ -27,3 +27,30 @@ export function useContentHeight(): number {
   }, []);
   return h;
 }
+
+/**
+ * True on narrow screens (width 1000px or less, such as a tablet held upright at 800x1280). Rule L10: the
+ * same zones are kept and the content rows simply stack.
+ */
+export function useNarrowScreen(): boolean {
+  const query = "(max-width: 1000px)";
+  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const on = () => setNarrow(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return narrow;
+}
+
+/** The viewport width, kept up to date. */
+export function useViewportWidth(): number {
+  const [w, setW] = useState(() => (typeof window === "undefined" ? 1280 : window.innerWidth));
+  useEffect(() => {
+    const on = () => setW(window.innerWidth);
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  return w;
+}

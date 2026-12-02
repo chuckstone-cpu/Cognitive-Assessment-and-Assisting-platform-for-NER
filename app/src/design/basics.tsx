@@ -29,7 +29,7 @@ export function Chip({ variant, title, size = "sm", children }: { variant: ChipV
     <span
       title={title}
       data-chip={variant}
-      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-bold leading-tight ${size === "lg" ? "text-[18px]" : "text-[13px]"} ${cls}`}
+      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-bold leading-tight ${size === "lg" ? "text-[18px]" : "text-[14px]"} ${cls}`}
     >
       <Icon size={14} strokeWidth={2.5} aria-hidden />
       {children ?? text}

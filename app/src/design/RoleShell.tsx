@@ -3,7 +3,9 @@ import { Link } from "react-router-dom";
 import { useT } from "@/i18n";
 import { usePack } from "@/pack";
 import { AppMark } from "./brand";
+import { Chip } from "./basics";
 import { LangToggle } from "./controls";
+import { useOnline } from "./useOnline";
 
 interface RoleShellProps {
   roleName: ReactNode;
@@ -24,6 +26,7 @@ export function RoleShell({ roleName, tone = "plain", underHeader, narrow, foote
   const { tr, lang } = useT();
   const demo = tr("ui.demo");
   const clinic = tone === "clinic";
+  const online = useOnline();
   return (
     <div className="flex min-h-screen flex-col bg-surface text-ink" data-role-shell>
       <header className={clinic ? "bg-info text-primary-ink" : "border-b border-line bg-card"}>
@@ -35,6 +38,11 @@ export function RoleShell({ roleName, tone = "plain", underHeader, narrow, foote
               {pack.name[lang]}
             </div>
           </div>
+          {!online && (
+            <span data-offline>
+              <Chip variant="offline" size="lg" />
+            </span>
+          )}
           <LangToggle />
         </div>
       </header>

@@ -1,6 +1,6 @@
 import { Check, Undo2 } from "lucide-react";
 import { useRef, useState, type PointerEvent } from "react";
-import { Button, PackImage, PatientScreen, tock, useContentHeight } from "@/design";
+import { Button, PackImage, PatientScreen, tock, useContentHeight, useNarrowScreen, useViewportWidth } from "@/design";
 import { useSpeak, useT } from "@/i18n";
 import type { GameResult, StepFrame } from "../types";
 import { GRID, patternCoverage, scoreCube, type Dot, type Line, type Pattern } from "./geometry";
@@ -38,10 +38,13 @@ export function Drawing({ pattern, picture, frame, onDone, debug }: DrawingProps
   const { tr } = useT();
   const { say } = useSpeak();
   const avail = useContentHeight();
-  const spacing = Math.min(110, Math.floor((avail - 2 * MARGIN) / (GRID - 1)));
+  const width = useViewportWidth();
+  const narrow = useNarrowScreen();
+  const byWidth = narrow ? Math.floor(((width - 64 - 32) / 2 - 2 * MARGIN) / (GRID - 1)) : 110;
+  const spacing = Math.min(110, byWidth, Math.floor((avail - 2 * MARGIN) / (GRID - 1)));
   const hit = Math.min(48, Math.floor(spacing * 0.45)); // 48px touch radius when there is room (rule G4)
   const box = spacing * (GRID - 1) + 2 * MARGIN;
-  const showPicture = spacing >= 100;
+  const showPicture = spacing >= 100 && !narrow;
 
   const startedAt = useRef(performance.now());
   const now = () => Math.round(performance.now() - startedAt.current);

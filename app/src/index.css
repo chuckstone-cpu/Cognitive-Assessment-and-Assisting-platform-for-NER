@@ -89,6 +89,11 @@ body {
   animation: speak-pulse 1600ms ease-in-out infinite;
 }
 
+/* Rule L10: in portrait (or any screen 1000px wide or less) the same zones are kept and content rows stack. */
+@media (max-width: 1000px) {
+  .patient-area main .flex { flex-wrap: wrap; }
+}
+
 /* Guardian settings for the patient area (04_ELDERLY_UI_GUIDELINES section 12). */
 /* S1 larger text: all patient text plus 20%. */
 .patient-area[data-larger-text] .p-title { font-size: 48px; }

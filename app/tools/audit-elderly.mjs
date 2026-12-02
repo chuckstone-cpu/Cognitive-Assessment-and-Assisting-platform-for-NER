@@ -11,10 +11,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
-const VIEWPORTS = [
-  { width: 1280, height: 800 },
-  { width: 1024, height: 600 },
-];
+// --viewport=800x1280 audits a single other size (A17 checks portrait).
+const VIEWPORT_ARG = process.argv.find((x) => x.startsWith("--viewport="))?.slice(11);
+const VIEWPORTS = VIEWPORT_ARG
+  ? [{ width: Number(VIEWPORT_ARG.split("x")[0]), height: Number(VIEWPORT_ARG.split("x")[1]) }]
+  : [
+      { width: 1280, height: 800 },
+      { width: 1024, height: 600 },
+    ];
 
 // Every patient-area route, with the game states reachable through ?state=.
 // Later tasks add their game states here. A state may carry extra query parameters ("recall&set=S3").

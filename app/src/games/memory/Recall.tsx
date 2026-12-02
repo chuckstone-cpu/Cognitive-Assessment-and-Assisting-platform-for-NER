@@ -1,6 +1,6 @@
 import { ArrowRight, Check } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BigChoice, Button, PatientScreen, usePatientPrefs, useShortScreen } from "@/design";
+import { BigChoice, Button, PatientScreen, useNarrowScreen, usePatientPrefs, useShortScreen } from "@/design";
 import { makeRng } from "@/data/rng";
 import { useSpeak, useSpeechStore, useT } from "@/i18n";
 import type { GameResult, StepFrame } from "../types";
@@ -27,7 +27,8 @@ export function MemoryRecall({ item, frame, seed, onDone, debugSelected }: Recal
   const shortScreen = useShortScreen();
   // Short screens, and guardian setting S2 (larger pictures, rule P6), show the eight as two screens of four.
   const largerPictures = usePatientPrefs().largerPictures;
-  const short = shortScreen || largerPictures;
+  const narrow = useNarrowScreen();
+  const short = shortScreen || largerPictures || narrow;
   const order = useMemo(() => makeRng(`recall:${seed}`).shuffle([...item.targets, ...item.distractors]), [item, seed]);
   const [selected, setSelected] = useState<string[]>(() => order.slice(0, debugSelected ?? 0));
   const [page, setPage] = useState(0);

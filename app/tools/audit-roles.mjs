@@ -13,6 +13,7 @@ const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const FAMILY = { minText: 18, minTarget: 56 };
 const ASHA = { minText: 16, minTarget: 56 };
+const CLINIC = { minText: 14, minTarget: 40, minContrast: 4.5 };
 
 const JOBS = [
   ...[1, 2, 3, 4, 5].map((n) => ({ area: "family", path: `/g/onboarding?step=${n}`, size: [1280, 800] })),
@@ -28,6 +29,8 @@ const JOBS = [
     { area: "asha", path: "/a/patient/dhiren", size, primary: true },
     { area: "asha", path: "/a/sync", size, primary: true },
   ]),
+  { area: "clinic", path: "/c", size: [1280, 800] },
+  ...["overview", "domains", "voice", "record"].map((tab) => ({ area: "clinic", path: `/c/patient/dhiren?tab=${tab}`, size: [1280, 800] })),
 ];
 
 function audit(rules) {
@@ -105,7 +108,7 @@ function audit(rules) {
     const [hi, lo] = [lum(fg), lum(bg)].sort((a, b) => b - a);
     const ratio = (hi + 0.05) / (lo + 0.05);
     const white = fg.r > 254 && fg.g > 254 && fg.b > 254;
-    const need = white && brand.some((c) => same(c, bg)) ? 4.5 : 7;
+    const need = rules.minContrast ?? (white && brand.some((c) => same(c, bg)) ? 4.5 : 7);
     if (ratio < need) fail("contrast", el, `${ratio.toFixed(2)}:1, needs ${need}:1`);
   }
 
@@ -161,7 +164,7 @@ try {
     await page.goto(base + job.path, { waitUntil: "networkidle" });
     await page.waitForSelector("[data-role-shell] main *", { timeout: 15_000 });
     await page.waitForTimeout(500);
-    const rules = { ...(job.area === "family" ? FAMILY : ASHA), numbers: !!job.numbers, primary: !!job.primary };
+    const rules = { ...(job.area === "family" ? FAMILY : job.area === "clinic" ? CLINIC : ASHA), numbers: !!job.numbers, primary: !!job.primary };
     for (const f of await page.evaluate(audit, rules)) {
       lines.push(`${job.path}${job.setup ? ` [${job.setup}]` : ""}  ${job.size.join("x")}  ${f.rule}  ${f.element}  ${f.value}`);
     }

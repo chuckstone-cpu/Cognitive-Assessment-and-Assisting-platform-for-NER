@@ -14,7 +14,9 @@
     "test:flows": "node tools/test-flows.mjs",
     "test:games": "node tools/test-games.mjs",
     "audit:roles": "node tools/audit-roles.mjs",
-    "test:roles": "node tools/test-roles.mjs"
+    "test:roles": "node tools/test-roles.mjs",
+    "test:clinic": "node tools/test-clinic.mjs",
+    "test:offline": "node tools/test-offline.mjs"
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible": "^5.3.0",

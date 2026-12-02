@@ -373,6 +373,21 @@ const TASKS = {
       },
     },
   ],
+  A16: [
+    { name: "clinic-list", path: "/c", fullPage: true },
+    ...["overview", "domains", "voice", "record"].map((t) => ({ name: `dhiren-${t}`, path: `/c/patient/dhiren?tab=${t}`, fullPage: true })),
+    { name: "rupali-voice", path: "/c/patient/rupali?tab=voice", fullPage: true },
+  ],
+  A17: [
+    { name: "portrait-home", path: "/p?state=home", width: 800, height: 1280 },
+    { name: "portrait-learn-all", path: "/p/session?state=learn-all", width: 800, height: 1280 },
+    { name: "portrait-recall", path: "/p/session?state=recall-3", width: 800, height: 1280 },
+    { name: "portrait-judgment", path: "/p/session?state=judgment&scenario=J1", width: 800, height: 1280 },
+    { name: "portrait-drawing", path: "/p/session?state=drawing-cube", width: 800, height: 1280 },
+    { name: "portrait-album", path: "/p/album?album=album.bihu&i=0", width: 800, height: 1280 },
+    { name: "1024x600-home", path: "/p?state=home", width: 1024, height: 600 },
+    { name: "1024x600-judgment", path: "/p/session?state=judgment&scenario=J1", width: 1024, height: 600 },
+  ],
 };
 
 
@@ -425,7 +440,7 @@ try {
       await page.waitForFunction(() => [...document.querySelectorAll("[data-patient-shell]")].some((e) => e.checkVisibility()), null, { timeout: 30_000 });
       await page.waitForTimeout(700);
     }
-    if (shot.path.startsWith("/g") || shot.path.startsWith("/a")) {
+    if (shot.path.startsWith("/g") || shot.path.startsWith("/a") || shot.path.startsWith("/c")) {
       await page.waitForFunction(async () => (await window.__xoworoni?.db.patients.count()) === 5, null, { timeout: 30_000 });
       await page.waitForSelector("[data-role-shell] main *", { timeout: 15_000 });
       await page.waitForTimeout(600);

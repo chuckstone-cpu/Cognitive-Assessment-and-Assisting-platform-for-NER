@@ -1,6 +1,6 @@
 import { Footprints, HeartHandshake, Stethoscope, Tablet, type LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
-import { AppMark, GamosaBorder, LangToggle, PackImage, PhotoCreditsButton } from "@/design";
+import { AppMark, Chip, GamosaBorder, LangToggle, PackImage, PhotoCreditsButton, useOnline } from "@/design";
 import { useConsent, useCurrentPatient } from "@/data";
 import { useT } from "@/i18n";
 
@@ -38,6 +38,7 @@ function Card({ card }: { card: RoleCard }) {
 
 export function RolePickerPage() {
   const { tr } = useT();
+  const online = useOnline();
   const { patientId } = useCurrentPatient();
   const { active: consentGiven } = useConsent(patientId);
   const tagline = tr("app.tagline");
@@ -58,7 +59,14 @@ export function RolePickerPage() {
         <header className="relative flex flex-wrap items-center justify-center gap-4 py-4">
           <AppMark />
           <div className="md:absolute md:right-0 md:top-1/2 md:-translate-y-1/2">
-            <LangToggle />
+            <div className="flex items-center gap-3">
+              {!online && (
+                <span data-offline>
+                  <Chip variant="offline" size="lg" />
+                </span>
+              )}
+              <LangToggle />
+            </div>
           </div>
         </header>
 

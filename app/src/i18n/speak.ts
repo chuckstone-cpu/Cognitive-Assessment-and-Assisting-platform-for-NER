@@ -30,7 +30,6 @@ export function getSpeechPrefs() {
 }
 const PAUSE_MS = 300; // rule A2
 
-const recordingCache = new Map<string, Promise<boolean>>();
 let audio: HTMLAudioElement | null = null;
 let timer: number | undefined;
 let token = 0;
@@ -39,17 +38,7 @@ function recordingUrl(packId: string, key: string): string {
   return `${import.meta.env.BASE_URL}packs/${packId}/audio/${encodeURIComponent(key)}.mp3`;
 }
 
-/** The dev server answers a missing file with the app page, so check the content type, not just the status. */
-function hasRecording(url: string): Promise<boolean> {
-  let found = recordingCache.get(url);
-  if (!found) {
-    found = fetch(url, { method: "HEAD" })
-      .then((r) => r.ok && (r.headers.get("content-type") ?? "").startsWith("audio/"))
-      .catch(() => false);
-    recordingCache.set(url, found);
-  }
-  return found;
-}
+
 
 function loadVoices(): Promise<SpeechSynthesisVoice[]> {
   const synth = typeof window !== "undefined" ? window.speechSynthesis : undefined;
@@ -97,7 +86,11 @@ export function stopSpeaking(): void {
   useSpeechStore.setState({ speaking: false });
 }
 
-export function speak(opts: { packId: string; key: string; text: string; lang: Lang }): void {
+/**
+ * recorded: the pack lists a recording for this key (pack.audioClips). Nothing is fetched to find out, so the
+ * app makes no network requests for missing clips (it must work offline).
+ */
+export function speak(opts: { packId: string; key: string; text: string; lang: Lang; recorded?: boolean }): void {
   stopSpeaking();
   const mine = ++token;
   // Browsers refuse vibration before the first touch on the page, so only ask once there has been one.
@@ -113,7 +106,7 @@ export function speak(opts: { packId: string; key: string; text: string; lang: L
     try {
       if (opts.lang === "as") {
         const url = recordingUrl(opts.packId, opts.key);
-        if (await hasRecording(url)) {
+        if (opts.recorded) {
           if (mine !== token) return;
           const clip = new Audio(url);
           clip.volume = prefs.volume;

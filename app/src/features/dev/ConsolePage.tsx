@@ -89,7 +89,7 @@ export function ConsolePage() {
   const testVoice = () => {
     const greeting = pack.strings["p.greeting"];
     const name = current?.firstName ?? { as: "", en: "" };
-    speak({ packId: pack.id, key: "p.greeting", text: greeting.as.replace("{name}", name.as), lang: "as" });
+    speak({ packId: pack.id, key: "p.greeting", text: greeting.as.replace("{name}", name.as), lang: "as", recorded: pack.audioClips.includes("p.greeting") });
   };
 
   const voiceIsPackLanguage = voice?.kind === "recording" || voice?.kind === "as-IN";

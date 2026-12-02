@@ -20,6 +20,8 @@ One line per task. Statuses: DONE, DONE WITH GAPS, BLOCKED.
 | A13 | Guardian onboarding and consent (GATE) | DONE WITH GAPS | 2026-12-02 | [reports/A13/](reports/A13/) |
 | A14 | Guardian home, family album, care lessons | DONE WITH GAPS | 2026-12-02 | [reports/A14/](reports/A14/) |
 | A15 | ASHA alerts and sync screen | DONE WITH GAPS | 2026-12-02 | [reports/A15/](reports/A15/) |
+| A16 | Clinic list and patient record | DONE WITH GAPS | 2026-12-02 | [reports/A16/](reports/A16/) |
+| A17 | Offline, polish, Phase A demo (GATE) | DONE WITH GAPS | 2026-12-02 | [reports/A17/](reports/A17/) |
 
 ## Open gaps
 
@@ -37,7 +39,7 @@ Carried forward until closed.
 | 8 | A2, A3 | Strings not in the pack doc, English only, Assamese `TODO-AS` (all in `app/src/pack/assam/stringsExtra.ts`): ui.step, ui.close, ui.demo, ui.demoConsole, ui.photoCredits, ui.photoCredits.intro, .picture, .author, .licence, .source, .noAuthor, .open, ui.placeholder, ui.notFound, ui.backToStart, g.album.title, a.detail.title, c.record.title., plus for the patient area (A5): p.partOfDay.morning, .midday, .evening, teach.speaker, teach.picture, teach.button, teach.again, p.stopToday, g5.intro. **These show in English inside the patient area until a native speaker writes them.** The ASHA's full name in Assamese is also TODO-AS (pack people.ts)., plus common.undo ("Undo", drawing game, A9)., plus album.talk ("Talk about it", album viewer, A12)., plus about 150 family, ASHA and sync strings for A13 to A15, all in `app/src/pack/assam/stringsRoles.ts`. **The family and ASHA screens show mostly English in Assamese mode until these are written.** | Open |
 | 9 | A2 | `Button md` was 48px; the family and ASHA areas now use a new `lg` size (56px, 18px text). The language toggle and footer links are 56px too. | Closed |
 | 10 | A3 | The manifest has no author for `market` (CC BY 2.0, which requires attribution). The credits dialog says "Not recorded in the manifest". The author needs to be read from https://commons.wikimedia.org/wiki/File:Assamveggie.jpg and added to the manifest by the human. | Open |
-| 11 | A3 | `speak()` is built but no voice was heard: the test browser has no voices, so every prompt fell back to silence. To be checked on the target tablet and in desktop Chrome. Chrome also refuses speech until the first touch on a page, so the on-arrival prompt of the very first screen may be silent. | Open |
+| 11 | A3 | `speak()` is built but no voice was heard: the test browser has no voices, so every prompt fell back to silence. To be checked on the target tablet and in desktop Chrome. Chrome also refuses speech until the first touch on a page, so the on-arrival prompt of the very first screen may be silent. Since A17, speak() no longer asks the server whether a recording exists (that failed offline): the pack lists its recordings in `audioClips` (empty until C4). | Open |
 | 12 | A3 | The Family card opened onboarding every time. Since A13 it opens /g once consent is in place. | Closed |
 | 13 | A5 | The spec says to speak `p.greeting.audio` and `p.finished.audio`; those keys are not in the pack, so the screens speak `p.greeting` and `p.finished.title`. Recordings (task C4) can use these keys. | Open |
 | 14 | A5 | Only Joymoti has a guardian (the spec names one). The family screen for the other patients shows the phone picture without a name, and the ASHA detail (A15) will have no guardian phone for them. | Open |
@@ -67,3 +69,9 @@ Carried forward until closed.
 | 38 | A14 | With larger text on 1024x600, picture tiles use the smallest allowed size (178px) with a wide crop so two-line labels fit. | Open |
 | 39 | A15 | "N are fine" counts the 5 seeded patients without an ASHA alert (the spec's example says 47). Only Joymoti has a family phone; the other alert details say "No family contact on record". | Open |
 | 40 | A15 | Bundles move between local stores (simulated, as in the spec). Their SHA-256 and ciphertext stay empty until task C3; the envelope says so with a SIMULATED chip. | Open |
+| 41 | A16 | The cut-offs now live in `app/src/engine/rudas/cutoffs.ts` with the clinician sign-off comment; the seed still uses its own copy of the same two numbers until B2 wires everything to the one file. | Open |
+| 42 | A16 | The Record tab shows a placeholder FHIR shape (Patient plus one Observation per domain), clearly tagged; the full validated bundle is task C2. The overall ability band is the mean of the six domain estimates with SE = sqrt(sum of SE^2)/6 (independent dimensions), on seeded numbers. | Open |
+| 43 | A16 | Sessions played live in the patient area have domain scores but no ability rows until B1, so they do not yet add points to the clinic charts. | Open |
+| 44 | A17 | The service worker precaches 123 files (33.8 MB, including all 90 pictures) on first load; it only runs in the production build (`npm run build` then `npm run preview`), not in the dev server. | Open |
+| 45 | A17 | Portrait (800x1280): content rows wrap onto more lines and recall pages its eight tiles as 4 + 4 (rule L10, same zones). | Open |
+| 46 | A17 | The app icon is an SVG of the japi mark; Android may also want PNG icons (192px, 512px) for installing to the home screen. | Open |

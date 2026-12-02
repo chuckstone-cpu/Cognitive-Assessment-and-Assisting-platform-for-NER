@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight, Images, Mic } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { BigChoice, Button, PackImage, PatientScreen, useContentHeight, usePatientPrefs } from "@/design";
+import { BigChoice, Button, PackImage, PatientScreen, useContentHeight, useNarrowScreen, usePatientPrefs, useViewportWidth } from "@/design";
 import { db, useCurrentPatient, useLive, type FamilyPhotoRow } from "@/data";
 import { useLang, useSpeak, useT, type Translated } from "@/i18n";
 import { usePack } from "@/pack";
@@ -59,6 +59,8 @@ export function AlbumPage() {
   const photos = useLive(() => db.familyPhotos.where("patientId").equals(patientId).sortBy("addedAt"), [patientId]);
   const family = useFamilyPictures(photos);
   const avail = useContentHeight();
+  const narrow = useNarrowScreen();
+  const width = useViewportWidth();
   const [listening, setListening] = useState(false);
   const [page, setPage] = useState(0);
   const prefs = usePatientPrefs();
@@ -105,7 +107,7 @@ export function AlbumPage() {
   if (photos === undefined) return <div className="fixed inset-0 bg-surface" />;
 
   if (album && picture) {
-    const pictureHeight = Math.max(150, avail - 42);
+    const pictureHeight = narrow ? Math.max(150, Math.min(Math.floor((width - 64) * 0.75), avail - 42 - 300)) : Math.max(150, avail - 42);
     const n = album.pictures.length;
     const l = label(picture);
     const prev = tr("common.back");
@@ -125,28 +127,53 @@ export function AlbumPage() {
           </Button>
         }
       >
-        <div data-screen="album-view" data-album={album.key} data-picture={picture.kind === "asset" ? picture.id : "family"} className="flex items-center justify-center gap-8">
-          <Button size="xl" variant="secondary" icon={ArrowLeft} lang={prev.lang} onPress={() => go(album.key, (index - 1 + n) % n)}>
-            {prev.text}
-          </Button>
-          <figure className="flex flex-col items-center">
-            <BigPicture picture={picture} height={pictureHeight} />
-            <figcaption lang={l.lang} className="p-label mt-1 text-ink">
-              {l.text}
-            </figcaption>
-          </figure>
-          <div className="flex flex-col gap-6">
+        {(() => {
+          const prevButton = (
+            <Button size="xl" variant="secondary" icon={ArrowLeft} lang={prev.lang} onPress={() => go(album.key, (index - 1 + n) % n)}>
+              {prev.text}
+            </Button>
+          );
+          const nextButton = (
             <Button size="xl" variant="secondary" icon={ArrowRight} iconSide="right" lang={next.lang} onPress={() => go(album.key, (index + 1) % n)}>
               {next.text}
             </Button>
-            {/* Phase A: the microphone only animates. From task B3 it feeds the voice measurements, with consent. */}
-            {!prefs.noCameraMic && (
-              <Button size="xl" variant="secondary" icon={Mic} lang={talk.lang} onPress={() => setListening((v) => !v)} className={listening ? "speaking" : ""}>
-                {talk.text}
-              </Button>
-            )}
-          </div>
-        </div>
+          );
+          // Phase A: the microphone only animates. From task B3 it feeds the voice measurements, with consent.
+          const talkButton = !prefs.noCameraMic && (
+            <Button size="xl" variant="secondary" icon={Mic} lang={talk.lang} onPress={() => setListening((v) => !v)} className={listening ? "speaking" : ""}>
+              {talk.text}
+            </Button>
+          );
+          const figure = (
+            <figure className="flex flex-col items-center">
+              <BigPicture picture={picture} height={pictureHeight} />
+              <figcaption lang={l.lang} className="p-label mt-1 text-ink">
+                {l.text}
+              </figcaption>
+            </figure>
+          );
+          const attrs = { "data-screen": "album-view", "data-album": album.key, "data-picture": picture.kind === "asset" ? picture.id : "family" };
+          // Upright screens (rule L10): the picture first, then the buttons together underneath it.
+          return narrow ? (
+            <div {...attrs} className="flex flex-col items-center gap-6">
+              {figure}
+              <div className="flex items-center justify-center gap-6">
+                {prevButton}
+                {nextButton}
+                {talkButton}
+              </div>
+            </div>
+          ) : (
+            <div {...attrs} className="flex items-center justify-center gap-8">
+              {prevButton}
+              {figure}
+              <div className="flex flex-col gap-6">
+                {nextButton}
+                {talkButton}
+              </div>
+            </div>
+          );
+        })()}
       </PatientScreen>
     );
   }

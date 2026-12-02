@@ -4,6 +4,7 @@ import { albums } from "./albums";
 import { ashaSteps } from "./ashaSteps";
 import { districts } from "./districts";
 import { lessons } from "./lessons";
+import { stringsClinic } from "./stringsClinic";
 import { stringsRoles } from "./stringsRoles";
 import { iconItems } from "./iconItems";
 import { demoPeople } from "./people";
@@ -29,7 +30,7 @@ export const assamPack: Pack = {
   assets: Object.fromEntries(assetList.map((a) => [a.id, a])),
   assetOrder: assetList.map((a) => a.id),
   iconItems,
-  strings: { ...stringsExtra, ...stringsRoles, ...strings },
+  strings: { ...stringsExtra, ...stringsRoles, ...stringsClinic, ...strings },
   memorySets,
   // Intro pictures. The docs name only the drum (dhol_pepa) and loom (taat_xaal) pictures; the others were
   // chosen from the manifest. highway is not used here because it carries a quality note (rule P2).
@@ -48,6 +49,8 @@ export const assamPack: Pack = {
   restPicture: "boat_sunset",
   donePicture: "bihu_dance",
   demo: demoPeople,
+  // Recorded Assamese prompts are added in task C4; until then the browser voice (or silence) is used.
+  audioClips: [],
   judgmentScenarios,
   albums,
   lessons,

@@ -67,9 +67,9 @@ export function useSpeak() {
   const speaking = useSpeechStore((s) => s.speaking);
   const say = (key: string, vars?: Record<string, string>) => {
     const { text, lang } = tr(key, vars);
-    speak({ packId: pack.id, key, text, lang });
+    speak({ packId: pack.id, key, text, lang, recorded: pack.audioClips.includes(key) });
   };
   /** Speaks text that is not a pack string key, such as a picture label. key names a possible recording. */
-  const sayText = (key: string, text: string, lang: "as" | "en") => speak({ packId: pack.id, key, text, lang });
+  const sayText = (key: string, text: string, lang: "as" | "en") => speak({ packId: pack.id, key, text, lang, recorded: pack.audioClips.includes(key) });
   return { say, sayText, stop: stopSpeaking, speaking };
 }
