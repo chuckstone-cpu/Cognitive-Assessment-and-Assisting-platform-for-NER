@@ -71,4 +71,6 @@ export const stringsClinic: Record<string, Record<Lang, string>> = {
   "c.domain.judgment": T("Judgment"),
   "c.domain.language": T("Language"),
   "c.notFound": T("No such patient."),
+  "c.checkHistory": T("Weekly checks"),
+  "c.practiceNote": T("Only the weekly check gives a score out of 30. Daily practice is adaptive and feeds the ability chart only."),
 };

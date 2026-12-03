@@ -4,7 +4,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Area, CartesianGrid, ComposedChart, Line, LineChart, ReferenceArea, ReferenceDot, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { Button, Card, Chip, RoleShell, Tabs } from "@/design";
 import { db, DOMAIN_MAX, DOMAINS, type AcousticRow, type Domain } from "@/data";
-import { cutoffFor, isBelowCutoff, MAX_TOTAL } from "@/engine/rudas";
+import { cutoffFor, MAX_TOTAL, screen } from "@/engine/rudas";
 import { useLang, useT } from "@/i18n";
 import { usePack } from "@/pack";
 import { FlagChip, Txt, UncalibratedChip } from "./ClinicListPage";
@@ -32,6 +32,11 @@ function Overview({ rec }: { rec: PatientRecord }) {
   const { t } = useT();
   const check = rec.check;
   const cut = cutoffFor(rec.patient.schooling);
+  // The last four weekly checks (practice sessions have no total), newest first, each flagged by engine/rudas.
+  const checks = rec.sessions
+    .filter((s) => s.kind === "check" && s.total !== null)
+    .slice(-4)
+    .reverse();
   const events = rec.alerts.map((a) => {
     const day = a.raisedAt.slice(0, 10);
     const near = [...rec.theta].reverse().find((p) => p.date <= day) ?? rec.theta.at(-1);
@@ -49,12 +54,41 @@ function Overview({ rec }: { rec: PatientRecord }) {
                 <span className="text-[28px]">/{MAX_TOTAL}</span>
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                <FlagChip flagged={isBelowCutoff(check.total!, rec.patient.schooling)} />
+                <FlagChip flagged={screen(check.total!, rec.patient.schooling).flagged} />
               </div>
             </>
           )}
           <p className="mt-2 text-[15px] text-ink">
             <Txt k="c.cutoff" vars={{ n: String(cut) }} />
+          </p>
+          {checks.length > 0 && (
+            <table className="mt-3 w-full border-collapse text-[15px] text-ink" data-check-history>
+              <caption className="text-left text-[15px] font-bold">
+                <Txt k="c.checkHistory" />
+              </caption>
+              <tbody>
+                {checks.map((c) => (
+                  <tr
+                    key={c.id}
+                    className="border-b border-line"
+                    data-check-row={c.date}
+                    data-check-total={c.total}
+                    data-flagged={screen(c.total!, rec.patient.schooling).flagged}
+                  >
+                    <td className="py-1 pr-2">{c.date}</td>
+                    <td className="py-1 pr-2 font-bold">
+                      {c.total}/{MAX_TOTAL}
+                    </td>
+                    <td className="py-1">
+                      <FlagChip flagged={screen(c.total!, rec.patient.schooling).flagged} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <p className="mt-2 text-[15px] text-ink">
+            <Txt k="c.practiceNote" />
           </p>
           <Disclaimer />
         </Card>
@@ -219,7 +253,7 @@ function Voice({ rec }: { rec: PatientRecord }) {
         {VOICE.map((v) => {
           const base = voiceBaseline(rec.acoustics, v.key);
           return (
-            <Card key={v.key} className="!p-4" data-voice-chart={v.key}>
+            <Card key={v.key} className="!p-4" data-voice-chart={v.key} data-voice-points={rec.acoustics.length}>
               <h3 className="mb-1 text-[17px] font-bold text-ink">
                 <Txt k={v.label} />
               </h3>

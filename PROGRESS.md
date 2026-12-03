@@ -23,6 +23,8 @@ One line per task. Statuses: DONE, DONE WITH GAPS, BLOCKED.
 | A16 | Clinic list and patient record | DONE WITH GAPS | 2026-12-02 | [reports/A16/](reports/A16/) |
 | A17 | Offline, polish, Phase A demo (GATE) | DONE WITH GAPS | 2026-12-02 | [reports/A17/](reports/A17/) |
 | B1 | IRT and adaptive selection | DONE WITH GAPS | 2026-12-03 | [reports/B1/](reports/B1/) |
+| B2 | Score and cut-offs | DONE | 2026-12-03 | [reports/B2/](reports/B2/) |
+| B3 | Acoustic biomarkers | DONE WITH GAPS | 2026-12-03 | [reports/B3/](reports/B3/) |
 
 ## Open gaps
 
@@ -70,7 +72,7 @@ Carried forward until closed.
 | 38 | A14 | With larger text on 1024x600, picture tiles use the smallest allowed size (178px) with a wide crop so two-line labels fit. | Open |
 | 39 | A15 | "N are fine" counts the 5 seeded patients without an ASHA alert (the spec's example says 47). Only Joymoti has a family phone; the other alert details say "No family contact on record". | Open |
 | 40 | A15 | Bundles move between local stores (simulated, as in the spec). Their SHA-256 and ciphertext stay empty until task C3; the envelope says so with a SIMULATED chip. | Open |
-| 41 | A16 | The cut-offs now live in `app/src/engine/rudas/cutoffs.ts` with the clinician sign-off comment; the seed still uses its own copy of the same two numbers until B2 wires everything to the one file. | Open |
+| 41 | A16 | The cut-offs now live in `app/src/engine/rudas/cutoffs.ts` with the clinician sign-off comment; the seed still uses its own copy of the same two numbers until B2 wires everything to the one file. | Closed in B2: the seed, the live sessions and every flag chip use engine/rudas. |
 | 42 | A16 | The Record tab shows a placeholder FHIR shape (Patient plus one Observation per domain), clearly tagged; the full validated bundle is task C2. The overall ability band is the mean of the six domain estimates with SE = sqrt(sum of SE^2)/6 (independent dimensions), on seeded numbers. | Open |
 | 43 | A16 | Sessions played live in the patient area have domain scores but no ability rows until B1, so they do not yet add points to the clinic charts. | Closed in B1: each played domain writes an ability row; the chart gains a point per live session. |
 | 44 | A17 | The service worker precaches 123 files (33.8 MB, including all 90 pictures) on first load; it only runs in the production build (`npm run build` then `npm run preview`), not in the dev server. | Open |
@@ -81,3 +83,9 @@ Carried forward until closed.
 | 49 | B1 | Response-time baselines use live sessions only (the seed stores per-answer times, the live games per-game times), so time weighting starts after a patient's third live session. | Open |
 | 50 | B1 | A live session's prior is the last estimate widened to SD 0.5 (section 9.1), so after one item the standard error is about 0.48, wider than the seeded ~0.35: the clinic band visibly widens at live points. | Open |
 | 51 | B1 | A domain not played in a session (left half way) carries its previous estimate forward, marked `carried`, so the session mean is still over six domains. | Open |
+| 52 | B2 | Only the weekly check has a total out of 30; practice sessions (adaptive items) have none, in the seed and live. The record's overview lists the last four weekly checks, each flagged by `screen()` in engine/rudas. | Open |
+| 53 | B3 | The voice is only measured when the latest consent entry allows voice. Seeded patients have no consent entry until a guardian completes onboarding, so for them game 6 uses the helper counter (and the album talk button only animates). | Open |
+| 54 | B3 | Jitter and shimmer are frame-level approximations (10 ms frames), not cycle-by-cycle as in Praat; HNR is the autocorrelation approximation from section 9.3. The live numbers are not on the same scale as the seeded ones until tested on real voices. | Open |
+| 55 | B3 | Words are counted as speech bursts (no recognition), so any sound burst counts, including "umm" or background talk; the helper's "+1" overrides once used. Tested with a synthetic voice file as the fake microphone, not a real person. | Open |
+| 56 | B3 | Album talk is measured and stored (marked `source: album`) but kept out of the clinic voice trend, because free talk is not comparable with the animal-names task. | Open |
+| 57 | B3 | The microphone is read with ScriptProcessorNode (old, but works everywhere and needs no extra file to cache offline). It moves to an AudioWorklet if it ever causes glitches. | Open |

@@ -17,6 +17,7 @@
     "test:roles": "node tools/test-roles.mjs",
     "test:clinic": "node tools/test-clinic.mjs",
     "test:irt": "node tools/test-irt.mjs",
+    "test:voice": "node tools/test-voice.mjs",
     "test:offline": "node tools/test-offline.mjs"
   },
   "dependencies": {

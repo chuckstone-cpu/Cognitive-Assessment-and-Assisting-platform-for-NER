@@ -118,6 +118,39 @@ try {
   await page.waitForSelector("#notes:not([disabled])");
   check("notes are kept on this device", (await page.inputValue("#notes")) === "Review at next PHC visit.");
 
+  // B2: weekly-check history and flags come from engine/rudas.
+  const shotsB2 = path.join(appDir, "..", "reports", "B2");
+  (await import("node:fs")).mkdirSync(shotsB2, { recursive: true });
+  const history = async (id) => {
+    await page.goto(`${base}/c/patient/${id}?tab=overview`, { waitUntil: "networkidle" });
+    await page.waitForSelector("[data-check-history]");
+    return page.evaluate(() =>
+      [...document.querySelectorAll("[data-check-row]")].map((r) => ({
+        date: r.dataset.checkRow,
+        total: Number(r.dataset.checkTotal),
+        flagged: r.dataset.flagged === "true",
+      })),
+    );
+  };
+  const bina = await history("bina");
+  info("B2: Bina's weekly checks (0 to 6 years, cut-off 24)", bina);
+  check(
+    "B2: Bina's last two weekly checks are flagged (at or below 24)",
+    bina.slice(0, 2).every((c) => c.flagged && c.total <= 24) && bina.every((c) => c.flagged === c.total <= 24),
+  );
+  await page.screenshot({ path: path.join(shotsB2, "02-bina-flagged.png") });
+  const dhiren = await history("dhiren");
+  info("B2: Dhiren's weekly checks (7 years or more, cut-off 22)", dhiren);
+  check(
+    "B2: Dhiren (7+) is not flagged; every flag matches the 22 cut-off",
+    dhiren.every((c) => c.flagged === c.total <= 22) && dhiren.every((c) => !c.flagged),
+  );
+  await page.screenshot({ path: path.join(shotsB2, "03-dhiren-not-flagged.png") });
+  const practiceTotals = await page.evaluate(
+    async () => (await window.__xoworoni.db.sessions.toArray()).filter((s) => s.kind === "practice" && s.total !== null).length,
+  );
+  check("B2: no practice session has a total out of 30", practiceTotals === 0, `${practiceTotals} with a total`);
+
   info("console errors", errors);
   check("no console errors on the clinic pages", errors.length === 0);
 } finally {

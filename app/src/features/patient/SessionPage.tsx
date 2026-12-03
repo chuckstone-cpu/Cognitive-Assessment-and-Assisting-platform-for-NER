@@ -1,8 +1,25 @@
 import { ArrowRight, Play, PersonStanding } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Button, FlowerRow, IconTile, PackImage, PatientScreen, iconByName } from "@/design";
-import { demoNow, finishSession, loadEngineState, makeRng, saveAbility, saveStep, startLiveSession, timeKey, useCurrentPatient, useDemoStore, type EngineState, type SessionRow } from "@/data";
+import { Button, FlowerRow, IconTile, PackImage, PatientScreen, iconByName, usePatientPrefs } from "@/design";
+import {
+  demoNow,
+  finishSession,
+  loadEngineState,
+  makeRng,
+  saveAbility,
+  saveAcoustic,
+  saveStep,
+  useConsent,
+  voiceAllowed,
+  startLiveSession,
+  timeKey,
+  useCurrentPatient,
+  useDemoStore,
+  type EngineState,
+  type SessionRow,
+} from "@/data";
+import type { AcousticFeatures } from "@/engine/acoustic";
 import { updateDomain } from "@/engine/irt";
 import {
   body as bodyGame,
@@ -100,6 +117,11 @@ export function SessionPage() {
   const [params] = useSearchParams();
   const debug = useMemo(() => parseDebug(params.get("state")), [params]);
   const { patientId, patient } = useCurrentPatient();
+  const prefs = usePatientPrefs();
+  const consent = useConsent(patientId);
+  // The engines check the latest consent entry before using the microphone (section 10.3); S7 switches it off too.
+  const micSwitch = useDemoStore((s) => s.engines.mic);
+  const voiceConsent = voiceAllowed(consent.latest) && !prefs.noCameraMic && micSwitch;
 
   const [run, setRun] = useState<RunState>(debug ?? { stepIndex: 0, phase: "intro", overlay: null });
   const [session, setSession] = useState<SessionRow | null>(null);
@@ -176,6 +198,16 @@ export function SessionPage() {
         const estimate = updateDomain(previous, [{ item, correct: result.correct, responseTimeMs: result.responseTimeMs }], engine.state.baselines[step.game]);
         await saveAbility(session, step.game, estimate, engine.state.estimates);
       }
+      const voice = step.game === "language" ? (result?.raw.voice as AcousticFeatures | null | undefined) : null;
+      if (voice)
+        await saveAcoustic({
+          id: `${session.id}-voice`,
+          sessionId: session.id,
+          patientId: session.patientId,
+          date: session.date,
+          source: "game",
+          features: voice,
+        });
     }
     go({ phase: "outro" });
   };
@@ -262,6 +294,7 @@ export function SessionPage() {
           frame={frame}
           onDone={stepDone}
           simulate={simulateAnimals}
+          voiceConsent={voiceConsent && !debug}
           debug={run.gameDebug === "language-cue" ? "cue" : run.gameDebug === "language-listening" ? "listening" : undefined}
         />
       </div>

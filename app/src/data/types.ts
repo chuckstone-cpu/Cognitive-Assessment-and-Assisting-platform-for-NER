@@ -6,8 +6,8 @@ import type { GameId, Lang, SchoolingBand, Story } from "@/pack/types";
 export type Domain = GameId;
 export const DOMAINS: Domain[] = ["memory", "body", "praxis", "drawing", "judgment", "language"];
 
-/** RUDAS-style maximum per domain (section 7.14). They sum to 30. */
-export const DOMAIN_MAX: Record<Domain, number> = { memory: 8, body: 5, praxis: 2, drawing: 3, judgment: 4, language: 8 };
+/** RUDAS-style maximum per domain (section 7.14). They sum to 30. Set in engine/rudas. */
+export { DOMAIN_MAX } from "@/engine/rudas/score";
 
 /** Per-patient "Make it easier" settings (04_ELDERLY_UI_GUIDELINES section 12, S1 to S7). */
 export interface PatientSettings {
@@ -115,6 +115,8 @@ export interface AbilityRow {
 
 export interface AcousticRow {
   id: string;
+  /** Which task the voice came from: the animal-names game (the comparable one) or talking in the album. */
+  source?: "game" | "album";
   sessionId: string;
   patientId: string;
   date: string;

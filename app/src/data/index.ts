@@ -16,6 +16,7 @@ export {
 } from "./store";
 export { useCurrentPatient } from "./usePatient";
 export { loadEngineState, saveAbility, type EngineState } from "./irt";
+export { saveAcoustic } from "./acoustic";
 export {
   DEFAULT_SCOPES,
   useConsent,
@@ -26,4 +27,5 @@ export {
   patientDataCounts,
   savePatientSettings,
   mockAbhaNumber,
+  voiceAllowed,
 } from "./consent";

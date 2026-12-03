@@ -105,3 +105,8 @@ export function mockAbhaNumber(): string {
   const d = Array.from({ length: 14 }, (_, i) => (i === 0 ? 1 + Math.floor(Math.random() * 9) : Math.floor(Math.random() * 10))).join("");
   return `${d.slice(0, 2)}-${d.slice(2, 6)}-${d.slice(6, 10)}-${d.slice(10, 14)}`;
 }
+
+/** True when the latest consent entry is active and allows voice measurements (01_BUILD_SPEC section 10.3). */
+export function voiceAllowed(latest: ConsentRow | null | undefined): boolean {
+  return !!latest && latest.action !== "withdraw" && latest.scopes.voice === true;
+}

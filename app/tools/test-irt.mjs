@@ -60,6 +60,7 @@ async function waitScreen(page, name, timeout = 20_000) {
 const shotsDir = path.join(appDir, "..", "reports", "B1");
 const fs = await import("node:fs");
 fs.mkdirSync(shotsDir, { recursive: true });
+fs.mkdirSync(path.join(appDir, "..", "reports", "B2"), { recursive: true });
 const errors = [];
 
 async function setDemo(page, patch) {
@@ -157,6 +158,8 @@ const lastLive = (page) =>
       kind: s.kind,
       date: s.date,
       complete: s.complete,
+      total: s.total,
+      scores: Object.fromEntries(Object.entries(s.domains).map(([d, r]) => [d, r.score])),
       items: Object.fromEntries(s.steps.filter((x) => x.stepId !== "memoryLearn").map((x) => [x.gameId, x.itemId])),
       correct: Object.fromEntries(s.steps.filter((x) => x.stepId !== "memoryLearn").map((x) => [x.gameId, Math.round(x.result.correct * 100) / 100])),
       abilities: Object.fromEntries(abilities.map((a) => [a.domain, { theta: a.theta, se: a.se, carried: !!a.carried }])),
@@ -211,8 +214,24 @@ try {
     "a full-credit answer never lowers a domain; a low-credit answer never raises it",
     moved.every((m) => (m.correct >= 0.99 ? m.delta >= 0 : true) && (m.correct <= 0.2 ? m.delta <= 0 : true)),
   );
+  // B2: the weekly check's total is the sum of its six scores; the record's check history shows it, flagged by the engine.
+  const sum = domains.reduce((a, d) => a + check1.scores[d], 0);
+  check("B2: the check's total is the sum of its six domain scores", check1.total === sum, `${check1.total}/30`);
   const after = await chart(page, patient);
+  const history = await page.evaluate(() =>
+    [...document.querySelectorAll("[data-check-row]")].map((r) => ({
+      date: r.dataset.checkRow,
+      total: Number(r.dataset.checkTotal),
+      flagged: r.dataset.flagged === "true",
+    })),
+  );
+  info("B2: weekly-check history on the record (newest first)", history);
+  check(
+    "B2: today's check is first in the history, flagged at or below 24 (Joymoti, 0 to 6 years)",
+    history[0]?.date === check1.date && history[0].total === check1.total && history[0].flagged === check1.total <= 24,
+  );
   await page.screenshot({ path: path.join(shotsDir, "02-clinic-after-check.png") });
+  await page.screenshot({ path: path.join(appDir, "..", "reports", "B2", "01-joymoti-live-check.png") });
   info("clinic chart after", after);
   check("the clinic chart gains a new point for today", after.points === before.points + 1 && after.lastDate === check1.date, `${before.points} -> ${after.points}`);
 
@@ -223,7 +242,12 @@ try {
   const practice = await lastLive(page);
   info("practice session", practice);
   check("the next day is daily practice", practice.kind === "practice" && practice.complete);
-  check("practice never gives the scored cube or J1", practice.items.drawing !== "drawing:cube" && practice.items.judgment !== "judgment:J1", JSON.stringify(practice.items));
+  check("B2: a practice session has no total out of 30", practice.total === null);
+  check(
+    "practice never gives the scored cube or J1",
+    practice.items.drawing !== "drawing:cube" && practice.items.judgment !== "judgment:J1",
+    JSON.stringify(practice.items),
+  );
   // Recompute the expected choice in the page, from the same estimates.
   const expected = await page.evaluate(async (e) => {
     const { buildBank, planSession } = await import("/src/games/bank.ts");

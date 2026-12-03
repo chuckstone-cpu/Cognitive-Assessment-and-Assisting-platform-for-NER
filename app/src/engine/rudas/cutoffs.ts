@@ -1,4 +1,4 @@
-import type { SchoolingBand } from "@/pack/types";
+import type { SchoolingBand } from "./score";
 
 // RUDAS-style screening cut-offs (01_BUILD_SPEC section 9.2). The one place they are set.
 // A score at or below the cut-off for the person's schooling band is flagged.

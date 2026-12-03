@@ -1,8 +1,9 @@
 import { ArrowLeft, ArrowRight, Images, Mic } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { startListening } from "@/audio/microphone";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { BigChoice, Button, PackImage, PatientScreen, useContentHeight, useNarrowScreen, usePatientPrefs, useViewportWidth } from "@/design";
-import { db, useCurrentPatient, useLive, type FamilyPhotoRow } from "@/data";
+import { db, demoNow, demoToday, saveAcoustic, timeKey, useConsent, useCurrentPatient, useDemoStore, useLive, voiceAllowed, type FamilyPhotoRow } from "@/data";
 import { useLang, useSpeak, useT, type Translated } from "@/i18n";
 import { usePack } from "@/pack";
 
@@ -64,6 +65,47 @@ export function AlbumPage() {
   const [listening, setListening] = useState(false);
   const [page, setPage] = useState(0);
   const prefs = usePatientPrefs();
+  const consent = useConsent(patientId);
+  const micSwitch = useDemoStore((s) => s.engines.mic);
+  const voiceConsent = voiceAllowed(consent.latest) && !prefs.noCameraMic && micSwitch;
+  const micStatus = useRef<string>("off");
+
+  // Talk (task B3): while the button is on, and only with voice consent, the voice is measured. When it goes
+  // off (or the picture changes, or the screen closes) the numbers are saved; there is no recording.
+  useEffect(() => {
+    if (!listening || !voiceConsent) return;
+    let stopped = false;
+    let stopNow: (() => void) | null = null;
+    // A tick later, so React's development set-up-and-tear-down check never asks for the microphone.
+    const begin = window.setTimeout(
+      () =>
+        void startListening({ voiceConsent }).then(({ status, listener }) => {
+          micStatus.current = status;
+          if (!listener) return;
+          stopNow = () => {
+            const features = listener.stop();
+            if (features) {
+              const at = timeKey(demoNow());
+              void saveAcoustic({
+                id: `album-${patientId}-${at}-${Math.random().toString(36).slice(2, 7)}`,
+                sessionId: `album-${demoToday()}`,
+                patientId,
+                date: demoToday(),
+                source: "album",
+                features,
+              });
+            }
+          };
+          if (stopped) stopNow();
+        }),
+      0,
+    );
+    return () => {
+      stopped = true;
+      window.clearTimeout(begin);
+      stopNow?.();
+    };
+  }, [listening, voiceConsent, patientId]);
 
   const albums: AlbumView[] = useMemo(() => {
     const list: AlbumView[] = pack.albums.map((a) => ({
@@ -138,7 +180,7 @@ export function AlbumPage() {
               {next.text}
             </Button>
           );
-          // Phase A: the microphone only animates. From task B3 it feeds the voice measurements, with consent.
+          // With voice consent the Talk button measures the voice (numbers only); without it, it only animates.
           const talkButton = !prefs.noCameraMic && (
             <Button size="xl" variant="secondary" icon={Mic} lang={talk.lang} onPress={() => setListening((v) => !v)} className={listening ? "speaking" : ""}>
               {talk.text}

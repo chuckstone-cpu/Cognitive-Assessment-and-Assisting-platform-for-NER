@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import type { Pack } from "@/pack/types";
 import { addDays, daysBetween, demoToday, timeKey, demoNow } from "./clock";
 import { clearAll, db, TABLE_NAMES } from "./db";
+import { sessionTotal } from "@/engine/rudas";
 import { generateSeed, SEED_VERSION } from "./seed";
 import { DOMAINS, type Domain, type DomainResult, type SessionRow, type StepRecord } from "./types";
 
@@ -128,11 +129,10 @@ export async function saveStep(
     });
 }
 
-/** Marks the session complete and, when all six domains have a score, records the total out of 30. */
+/** Marks the session complete. A weekly check with all six domain scores records its total out of 30. */
 export async function finishSession(sessionId: string): Promise<void> {
   const row = await db.sessions.get(sessionId);
-  const scores = DOMAINS.map((d) => row?.domains[d]?.score);
-  const total = scores.every((x): x is number => typeof x === "number") ? scores.reduce((a, b) => a + b, 0) : null;
+  const total = row ? sessionTotal(row.kind, Object.fromEntries(DOMAINS.map((d) => [d, row.domains[d]?.score]))) : null;
   await db.sessions.update(sessionId, { complete: true, endedAt: timeKey(demoNow()), total });
 }
 

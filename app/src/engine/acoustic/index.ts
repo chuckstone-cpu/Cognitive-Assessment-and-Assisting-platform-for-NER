@@ -1,1 +1,17 @@
-export {};
+export {
+  AcousticAnalyser,
+  BurstCounter,
+  analyseSignal,
+  featuresFromFrames,
+  framePitch,
+  speechBursts,
+  F0_MAX,
+  F0_MIN,
+  FRAME_MS,
+  HOP_MS,
+  MIN_VOICED_FRAMES,
+  VOICING_R,
+  type AcousticFeatures,
+  type FrameStat,
+  type LiveFrame,
+} from "./analyser";

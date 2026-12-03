@@ -1,4 +1,5 @@
 import type { DemoPatient, Pack, Story } from "@/pack/types";
+import { cutoffFor, sessionTotal } from "@/engine/rudas";
 import { addDays } from "./clock";
 import { makeRng, type Rng } from "./rng";
 import {
@@ -31,9 +32,6 @@ export interface SeedData {
   alerts: AlertRow[];
   bundles: BundleRow[];
 }
-
-/** Placeholder cut-offs for the seed only. The real, configurable ones arrive with engine/rudas in task B2. */
-const SEED_CUTOFF = { "0-6": 24, "7+": 22 } as const;
 
 const BASE_RT_MS: Record<Domain, number> = { memory: 2600, body: 3200, praxis: 5800, drawing: 4200, judgment: 3500, language: 3000 };
 
@@ -164,7 +162,7 @@ function seedPatient(p: DemoPatient, today: string, out: SeedData, clinicId: str
     let total = Math.round(scoreTarget(p.story, daysAgo) + rng.normal());
     total = Math.max(10, Math.min(30, total));
     if (kind === "check") {
-      const cut = SEED_CUTOFF[p.schooling];
+      const cut = cutoffFor(p.schooling);
       if (p.story === "belowCutoff" && daysAgo <= 14) total = Math.min(total, cut);
       else total = Math.max(total, cut + 1);
     }
@@ -195,7 +193,8 @@ function seedPatient(p: DemoPatient, today: string, out: SeedData, clinicId: str
       complete: true,
       source: "seed",
       domains,
-      total,
+      // Only the weekly check has a total out of 30 (engine/rudas sessionTotal).
+      total: sessionTotal(kind, Object.fromEntries(DOMAINS.map((d) => [d, domains[d].score]))),
       steps: [],
       flowers: 6,
       helperAssisted: false,

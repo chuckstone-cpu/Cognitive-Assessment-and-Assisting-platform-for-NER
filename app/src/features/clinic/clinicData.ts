@@ -1,5 +1,17 @@
-import { addDays, db, DOMAINS, useLive, type AcousticRow, type AlertRow, type ConsentRow, type Domain, type GuardianRow, type PatientRow, type SessionRow } from "@/data";
-import { isBelowCutoff } from "@/engine/rudas";
+import {
+  addDays,
+  db,
+  DOMAINS,
+  useLive,
+  type AcousticRow,
+  type AlertRow,
+  type ConsentRow,
+  type Domain,
+  type GuardianRow,
+  type PatientRow,
+  type SessionRow,
+} from "@/data";
+import { screen } from "@/engine/rudas";
 
 // Data for the clinic screens (01_BUILD_SPEC sections 7.13 and 7.14), read from the local database.
 
@@ -89,7 +101,7 @@ export function useClinicList(today: string) {
         patient: p,
         lastSession: own.map((s) => s.date).sort().at(-1) ?? null,
         check,
-        flagged: !!check && isBelowCutoff(check.total!, p.schooling),
+        flagged: !!check && screen(check.total!, p.schooling).flagged,
         trend: trendOf(await thetaSeries(p.id), today),
         alerts: open,
       });
@@ -148,7 +160,8 @@ export function usePatientRecord(id: string | undefined) {
       theta,
       baseline: baselineOf(theta),
       domains,
-      acoustics: acoustics.sort((a, b) => a.date.localeCompare(b.date)),
+      // Only the animal-names game is a comparable task; album talk is stored but kept out of the trend.
+      acoustics: acoustics.filter((a) => a.source !== "album").sort((a, b) => a.date.localeCompare(b.date)),
       alerts: alerts.sort((a, b) => a.raisedAt.localeCompare(b.raisedAt)),
     };
   }, [id]);

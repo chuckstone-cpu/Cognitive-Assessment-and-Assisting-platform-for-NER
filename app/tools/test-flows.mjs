@@ -98,6 +98,8 @@ try {
     });
     info("sessions per patient", perPatient);
     check("5 patients and about 90 days of sessions each", counts.patients === 5 && Object.values(perPatient).every((n) => n >= 75 && n <= 89));
+    // Seeding can finish in under 600 ms: wait out the repeat guard (rule T6) before the next press.
+    await page.waitForTimeout(700);
     await page.getByText("Reset all data").click();
     await page.waitForFunction(() => document.querySelector('[data-count="sessions"]')?.textContent === "0");
     const second = await seedAndPrint();

@@ -26,7 +26,7 @@ describe("demo seed", () => {
     expect(data.sessions.some((s) => s.date === TODAY)).toBe(false);
   });
 
-  it("keeps every domain score within its maximum and the total equal to the sum", () => {
+  it("keeps every domain score within its maximum; a weekly check's total is the sum, practice has none", () => {
     for (const s of data.sessions) {
       const sum = DOMAINS.reduce((acc, d) => {
         const score = s.domains[d]!.score!;
@@ -34,7 +34,7 @@ describe("demo seed", () => {
         expect(score).toBeLessThanOrEqual(DOMAIN_MAX[d]);
         return acc + score;
       }, 0);
-      expect(sum).toBe(s.total);
+      expect(s.total).toBe(s.kind === "check" ? sum : null);
       expect(s.domains.memory!.score! % 2).toBe(0);
     }
   });
