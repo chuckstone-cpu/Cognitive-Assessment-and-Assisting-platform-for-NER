@@ -104,7 +104,7 @@ function Overview({ rec }: { rec: PatientRecord }) {
           </h2>
           <UncalibratedChip />
         </div>
-        <div className="h-[300px]" data-ability-chart>
+        <div className="h-[300px]" data-ability-chart data-points={rec.theta.length} data-last-date={rec.theta.at(-1)?.date ?? ""} data-last-theta={rec.theta.at(-1)?.theta ?? ""}>
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={rec.theta} margin={{ top: 10, right: 20, bottom: 10, left: 0 }}>
               <CartesianGrid stroke="var(--c-line)" vertical={false} />

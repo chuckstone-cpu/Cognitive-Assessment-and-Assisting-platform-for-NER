@@ -78,6 +78,8 @@ export interface StepRecord {
   /** The game's own result object: correct (0 to 1), responseTimeMs and raw data. Null for placeholder steps. */
   result: unknown;
   helperAssisted: boolean;
+  /** The adaptive bank item given in this step (task B1). */
+  itemId?: string;
 }
 
 export interface SessionRow {
@@ -107,6 +109,8 @@ export interface AbilityRow {
   domain: Domain;
   theta: number;
   se: number;
+  /** True when the domain was not played this session and the previous estimate was carried forward. */
+  carried?: boolean;
 }
 
 export interface AcousticRow {

@@ -74,6 +74,8 @@ export interface Pattern {
   lines: Line[];
   /** The scored RUDAS item. */
   scored?: boolean;
+  /** Difficulty band for the adaptive engine (placeholder, not calibrated). */
+  band: "easy" | "medium" | "hard";
 }
 
 const square = (x0: number, y0: number, x1: number, y1: number): Line[] => [
@@ -85,12 +87,12 @@ const square = (x0: number, y0: number, x1: number, y1: number): Line[] => [
 
 /** Easier and harder patterns for practice, and the cube (section 8, game 4). Only the cube counts towards the 30. */
 export const PATTERNS: Pattern[] = [
-  { id: "square", lines: square(0, 0, 3, 3) },
-  { id: "squareDiagonal", lines: [...square(0, 0, 3, 3), L([0, 0], [3, 3])] },
-  { id: "house", lines: [...square(0, 1, 2, 3), L([0, 1], [1, 0]), L([1, 0], [2, 1])] },
-  { id: "diamondInSquare", lines: [...square(0, 0, 2, 2), L([1, 0], [2, 1]), L([2, 1], [1, 2]), L([1, 2], [0, 1]), L([0, 1], [1, 0])] },
-  { id: "cube", lines: [...CUBE.front, ...CUBE.back, ...CUBE.connectors], scored: true },
-  { id: "cubePlusSquare", lines: [...CUBE.front, ...CUBE.back, ...CUBE.connectors, ...square(1, 1, 3, 3)] },
+  { band: "easy", id: "square", lines: square(0, 0, 3, 3) },
+  { band: "easy", id: "squareDiagonal", lines: [...square(0, 0, 3, 3), L([0, 0], [3, 3])] },
+  { band: "medium", id: "house", lines: [...square(0, 1, 2, 3), L([0, 1], [1, 0]), L([1, 0], [2, 1])] },
+  { band: "medium", id: "diamondInSquare", lines: [...square(0, 0, 2, 2), L([1, 0], [2, 1]), L([2, 1], [1, 2]), L([1, 2], [0, 1]), L([0, 1], [1, 0])] },
+  { band: "medium", id: "cube", lines: [...CUBE.front, ...CUBE.back, ...CUBE.connectors], scored: true },
+  { band: "hard", id: "cubePlusSquare", lines: [...CUBE.front, ...CUBE.back, ...CUBE.connectors, ...square(1, 1, 3, 3)] },
 ];
 
 /** Share of the pattern's lines that are present (for practice patterns; the cube uses scoreCube). */

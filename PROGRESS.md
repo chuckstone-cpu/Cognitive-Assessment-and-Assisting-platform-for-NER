@@ -22,6 +22,7 @@ One line per task. Statuses: DONE, DONE WITH GAPS, BLOCKED.
 | A15 | ASHA alerts and sync screen | DONE WITH GAPS | 2026-12-02 | [reports/A15/](reports/A15/) |
 | A16 | Clinic list and patient record | DONE WITH GAPS | 2026-12-02 | [reports/A16/](reports/A16/) |
 | A17 | Offline, polish, Phase A demo (GATE) | DONE WITH GAPS | 2026-12-02 | [reports/A17/](reports/A17/) |
+| B1 | IRT and adaptive selection | DONE WITH GAPS | 2026-12-03 | [reports/B1/](reports/B1/) |
 
 ## Open gaps
 
@@ -71,7 +72,12 @@ Carried forward until closed.
 | 40 | A15 | Bundles move between local stores (simulated, as in the spec). Their SHA-256 and ciphertext stay empty until task C3; the envelope says so with a SIMULATED chip. | Open |
 | 41 | A16 | The cut-offs now live in `app/src/engine/rudas/cutoffs.ts` with the clinician sign-off comment; the seed still uses its own copy of the same two numbers until B2 wires everything to the one file. | Open |
 | 42 | A16 | The Record tab shows a placeholder FHIR shape (Patient plus one Observation per domain), clearly tagged; the full validated bundle is task C2. The overall ability band is the mean of the six domain estimates with SE = sqrt(sum of SE^2)/6 (independent dimensions), on seeded numbers. | Open |
-| 43 | A16 | Sessions played live in the patient area have domain scores but no ability rows until B1, so they do not yet add points to the clinic charts. | Open |
+| 43 | A16 | Sessions played live in the patient area have domain scores but no ability rows until B1, so they do not yet add points to the clinic charts. | Closed in B1: each played domain writes an ability row; the chart gains a point per live session. |
 | 44 | A17 | The service worker precaches 123 files (33.8 MB, including all 90 pictures) on first load; it only runs in the production build (`npm run build` then `npm run preview`), not in the dev server. | Open |
 | 45 | A17 | Portrait (800x1280): content rows wrap onto more lines and recall pages its eight tiles as 4 + 4 (rule L10, same zones). | Open |
 | 46 | A17 | The app icon is an SVG of the japi mark; Android may also want PNG icons (192px, 512px) for installing to the home screen. | Open |
+| 47 | B1 | One item per domain per session: each game gives a single response (memory recall, one body round, one drum test, one pattern, one scenario, one naming minute), so the "stop after 3 items" rule never triggers. A second or third item per domain would need more games per session. | Open |
+| 48 | B1 | Body, praxis and language have a single task each, so their bank is one medium item: they are estimated adaptively but there is nothing to select. Memory has no hard band (the pack has no 6-item lists); judgment has easy (3 options) and medium (4 options) only. | Open |
+| 49 | B1 | Response-time baselines use live sessions only (the seed stores per-answer times, the live games per-game times), so time weighting starts after a patient's third live session. | Open |
+| 50 | B1 | A live session's prior is the last estimate widened to SD 0.5 (section 9.1), so after one item the standard error is about 0.48, wider than the seeded ~0.35: the clinic band visibly widens at live points. | Open |
+| 51 | B1 | A domain not played in a session (left half way) carries its previous estimate forward, marked `carried`, so the session mean is still over six domains. | Open |

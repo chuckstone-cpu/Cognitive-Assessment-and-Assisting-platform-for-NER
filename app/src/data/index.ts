@@ -15,6 +15,7 @@ export {
   markTaught,
 } from "./store";
 export { useCurrentPatient } from "./usePatient";
+export { loadEngineState, saveAbility, type EngineState } from "./irt";
 export {
   DEFAULT_SCOPES,
   useConsent,

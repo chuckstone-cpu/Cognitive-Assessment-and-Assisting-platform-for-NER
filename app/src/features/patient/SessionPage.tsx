@@ -2,8 +2,28 @@ import { ArrowRight, Play, PersonStanding } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button, FlowerRow, IconTile, PackImage, PatientScreen, iconByName } from "@/design";
-import { demoNow, finishSession, makeRng, saveStep, startLiveSession, timeKey, useCurrentPatient, useDemoStore, type SessionRow } from "@/data";
-import { body as bodyGame, dotStates, drawing, flowersThrough, judgment, language, memory, praxis, STEPS, type GameResult, type Phase, type StepFrame } from "@/games";
+import { demoNow, finishSession, loadEngineState, makeRng, saveAbility, saveStep, startLiveSession, timeKey, useCurrentPatient, useDemoStore, type EngineState, type SessionRow } from "@/data";
+import { updateDomain } from "@/engine/irt";
+import {
+  body as bodyGame,
+  buildBank,
+  dotStates,
+  drawing,
+  flowersThrough,
+  judgment,
+  language,
+  memory,
+  memoryForPlan,
+  patternForPlan,
+  planSession,
+  praxis,
+  scenarioForPlan,
+  STEPS,
+  type GameResult,
+  type Phase,
+  type SessionPlan,
+  type StepFrame,
+} from "@/games";
 import { useT } from "@/i18n";
 import { usePack } from "@/pack";
 import type { PictureRef } from "@/pack/types";
@@ -83,6 +103,8 @@ export function SessionPage() {
 
   const [run, setRun] = useState<RunState>(debug ?? { stepIndex: 0, phase: "intro", overlay: null });
   const [session, setSession] = useState<SessionRow | null>(null);
+  /** The adaptive engine's state before this session and today's item for each game (task B1). */
+  const [engine, setEngine] = useState<{ state: EngineState; plan: SessionPlan } | null>(null);
   const stepStartedAt = useRef<string>(timeKey(demoNow()));
   const startedAtMs = useRef(Date.now());
   const restOffered = useRef(false);
@@ -92,8 +114,16 @@ export function SessionPage() {
   useEffect(() => {
     if (debug || patient === undefined || creating.current) return;
     creating.current = true;
-    if (patient) void startLiveSession(patientId).then(setSession);
-  }, [debug, patient, patientId]);
+    if (!patient) return;
+    void (async () => {
+      const row = await startLiveSession(patientId);
+      const state = await loadEngineState(patientId, row.id);
+      const bank = buildBank({ memorySets: pack.memorySets, scenarios: pack.judgmentScenarios, today: row.date });
+      const thetas = Object.fromEntries(Object.entries(state.estimates).map(([d, e]) => [d, e.theta]));
+      setEngine({ state, plan: planSession(bank, row.kind, thetas, state.recent) });
+      setSession(row);
+    })();
+  }, [debug, patient, patientId, pack]);
 
   // Rule M8: keep the screen awake during a session.
   useEffect(() => {
@@ -105,19 +135,19 @@ export function SessionPage() {
 
   // The memory item: the scored set for a weekly check, a rotating practice set otherwise.
   const item = useMemo(() => {
-    if (debug || !session) return memory.fixedMemoryItem(pack.memorySets, params.get("set"));
-    return memory.chooseMemoryItem(pack.memorySets, { kind: session.kind, today: session.date, rng: makeRng(session.id) });
-  }, [debug, session, pack.memorySets, params]);
+    if (debug || !engine) return memory.fixedMemoryItem(pack.memorySets, params.get("set"));
+    return memoryForPlan(pack.memorySets, engine.plan);
+  }, [debug, engine, pack.memorySets, params]);
 
-  // Judgment scenario and drawing pattern: the scored ones for a weekly check, a random practice one otherwise.
+  // Judgment scenario and drawing pattern: the scored ones for a weekly check, the adaptive choice otherwise.
   const scenario = useMemo(() => {
-    if (debug || !session) return pack.judgmentScenarios.find((x) => x.id === params.get("scenario")) ?? judgment.chooseScenario(pack.judgmentScenarios, "check", makeRng(0));
-    return judgment.chooseScenario(pack.judgmentScenarios, session.kind, makeRng(`${session.id}:judgment`));
-  }, [debug, session, pack.judgmentScenarios, params]);
+    if (debug || !engine) return pack.judgmentScenarios.find((x) => x.id === params.get("scenario")) ?? judgment.chooseScenario(pack.judgmentScenarios, "check", makeRng(0));
+    return scenarioForPlan(pack.judgmentScenarios, engine.plan);
+  }, [debug, engine, pack.judgmentScenarios, params]);
   const pattern = useMemo(() => {
-    if (debug || !session) return drawing.patternById(params.get("pattern"));
-    return drawing.choosePattern(session.kind, makeRng(`${session.id}:drawing`));
-  }, [debug, session, params]);
+    if (debug || !engine) return drawing.patternById(params.get("pattern"));
+    return patternForPlan(engine.plan);
+  }, [debug, engine, params]);
 
   const step = STEPS[run.stepIndex];
   const simulateAnimals = useDemoStore((s) => !!s.engines.simulateAnimals);
@@ -130,16 +160,22 @@ export function SessionPage() {
     if (session) {
       const endedAt = timeKey(demoNow());
       const score = result && typeof result.raw.score === "number" ? (result.raw.score as number) : null;
+      const item = engine?.plan[step.game];
+      // The learning half of the memory game is not scored; the recall half carries the memory domain.
+      const scoredStep = !!result && step.id !== "memoryLearn";
       await saveStep(
         session.id,
-        { stepId: step.id, gameId: step.game, startedAt: stepStartedAt.current, endedAt, result, helperAssisted: !!result?.helperAssisted },
+        { stepId: step.id, gameId: step.game, startedAt: stepStartedAt.current, endedAt, result, helperAssisted: !!result?.helperAssisted, ...(item ? { itemId: item.id } : {}) },
         {
           flower: step.flower,
-          ...(result && score !== null
-            ? { domain: step.game, domainResult: { score, items: 1, correct: result.correct, medianRtMs: result.responseTimeMs } }
-            : {}),
+          ...(result && scoredStep ? { domain: step.game, domainResult: { score, items: 1, correct: result.correct, medianRtMs: result.responseTimeMs } } : {}),
         },
       );
+      if (result && scoredStep && engine && item) {
+        const previous = engine.state.estimates[step.game];
+        const estimate = updateDomain(previous, [{ item, correct: result.correct, responseTimeMs: result.responseTimeMs }], engine.state.baselines[step.game]);
+        await saveAbility(session, step.game, estimate, engine.state.estimates);
+      }
     }
     go({ phase: "outro" });
   };

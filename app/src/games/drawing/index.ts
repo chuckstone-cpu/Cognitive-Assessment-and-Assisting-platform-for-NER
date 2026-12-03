@@ -6,7 +6,7 @@ export const meta = { id: "drawing" as const, titleKey: "g4.title", maxScore: 3 
 export { Drawing as Play } from "./Drawing";
 export { scoreCube as score, patternCoverage, coverage, hasLine, pieces, CUBE, PATTERNS, type CubeScore, type Dot, type Line, type Pattern } from "./geometry";
 
-/** Phase A: the weekly check always uses the cube; practice picks a pattern at random (task B1 makes it adaptive). */
+/** Phase A choice, kept for debug views: the cube for a check, a random pattern otherwise. Live sessions use games/bank.ts. */
 export function choosePattern(kind: "check" | "practice", rng: Rng): Pattern {
   const cube = PATTERNS.find((p) => p.scored)!;
   return kind === "check" ? cube : rng.pick(PATTERNS);

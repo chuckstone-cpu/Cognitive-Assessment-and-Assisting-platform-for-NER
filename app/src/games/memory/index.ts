@@ -3,4 +3,4 @@ export const meta = { id: "memory" as const, titleKey: "g1.title", maxScore: 8 }
 export { MemoryLearn as Learn, SHOW_MS } from "./Learn";
 export { MemoryRecall as Recall } from "./Recall";
 export { scoreRecall as score, type RecallScore } from "./score";
-export { chooseMemoryItem, fixedMemoryItem, weekIndex, type MemoryItem } from "./item";
+export { chooseMemoryItem, fixedMemoryItem, memoryItemFromId, memoryItemId, weekIndex, type MemoryItem } from "./item";

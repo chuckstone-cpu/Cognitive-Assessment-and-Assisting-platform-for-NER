@@ -23,7 +23,7 @@ export function weekIndex(dateKey: string): number {
 /**
  * Phase A item choice (task A6). The weekly check always uses the scored set at medium difficulty.
  * Daily practice uses one practice set per week, in turn, so a list does not come back within four weeks;
- * the difficulty band is picked at random. (Task B1 replaces the random band with the adaptive engine.)
+ * the difficulty band is picked at random. Live sessions now use the adaptive bank (games/bank.ts); this is kept for tests.
  * Medium: distractors from the same set. Easy: distractors from a set of a different category.
  * The hard band (six things, twelve tiles) needs lists the pack does not have yet and is not offered.
  */
@@ -44,4 +44,20 @@ export function chooseMemoryItem(sets: MemorySet[], opts: { kind: "check" | "pra
 export function fixedMemoryItem(sets: MemorySet[], setId?: string | null): MemoryItem {
   const set = sets.find((s) => s.id === setId) ?? sets.find((s) => s.scored) ?? sets[0];
   return { setId: set.id, band: "medium", scored: !!set.scored, targets: [...set.targets], distractors: [...set.distractors] };
+}
+
+/** Item id for the adaptive bank: memory:<set>:<band>. */
+export function memoryItemId(setId: string, band: MemoryItem["band"]): string {
+  return `memory:${setId}:${band}`;
+}
+
+/** The memory item a bank item id stands for (task B1). Unknown ids fall back to the scored set at medium. */
+export function memoryItemFromId(sets: MemorySet[], itemId: string): MemoryItem {
+  const [, setId, rawBand] = itemId.split(":");
+  const set = sets.find((s) => s.id === setId);
+  if (!set) return fixedMemoryItem(sets);
+  const band: MemoryItem["band"] = rawBand === "easy" ? "easy" : "medium";
+  const easyFrom = sets.find((s) => s.id === set.easyDistractorsFrom);
+  const distractors = band === "easy" ? easyFrom?.distractors ?? set.distractors : set.distractors;
+  return { setId: set.id, band, scored: !!set.scored, targets: [...set.targets], distractors: [...distractors] };
 }
