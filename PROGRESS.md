@@ -25,6 +25,8 @@ One line per task. Statuses: DONE, DONE WITH GAPS, BLOCKED.
 | B1 | IRT and adaptive selection | DONE WITH GAPS | 2026-12-03 | [reports/B1/](reports/B1/) |
 | B2 | Score and cut-offs | DONE | 2026-12-03 | [reports/B2/](reports/B2/) |
 | B3 | Acoustic biomarkers | DONE WITH GAPS | 2026-12-03 | [reports/B3/](reports/B3/) |
+| B4 | Triage | DONE | 2026-12-04 | [reports/B4/](reports/B4/) |
+| B5 | Camera pose | DONE WITH GAPS | 2026-12-04 | [reports/B5/](reports/B5/) |
 
 ## Open gaps
 
@@ -89,3 +91,8 @@ Carried forward until closed.
 | 55 | B3 | Words are counted as speech bursts (no recognition), so any sound burst counts, including "umm" or background talk; the helper's "+1" overrides once used. Tested with a synthetic voice file as the fake microphone, not a real person. | Open |
 | 56 | B3 | Album talk is measured and stored (marked `source: album`) but kept out of the clinic voice trend, because free talk is not comparable with the animal-names task. | Open |
 | 57 | B3 | The microphone is read with ScriptProcessorNode (old, but works everywhere and needs no extra file to cache offline). It moves to an AudioWorklet if it ever causes glitches. | Open |
+| 58 | B4 | Alerts are computed by `engine/triage` (thresholds in `config.ts`, with a clinician sign-off comment) for the seed, after every session, and whenever the demo date changes. An alert the ASHA has visited is never reopened by a later run; an open alert whose rule no longer holds is removed. | Open |
+| 59 | B5 | NOT TESTED WITH A REAL CAMERA OR A REAL PERSON. Chrome's fake camera shows a test pattern, so the pose model ran (loaded from /models/, offline) but never saw a person; the skeleton overlay and the left/right check against a live body are untested. Left/right correctness rests on MediaPipe naming landmarks for the person's own body in the unmirrored image (the preview alone is mirrored) and on the unit tests with synthetic landmarks. | Open |
+| 60 | B5 | The touch rules add one condition to section 9.4: the hand must be nearer the named target than the same point on the other side. Ears are only about 0.35 shoulder-widths apart, so "within 0.6 shoulder-widths" alone would accept the wrong ear. | Open |
+| 61 | B5 | "Show your right foot" needs both ankles in view; on a tablet propped on a table the feet are often out of frame, and then the helper buttons answer. | Open |
+| 62 | B5 | The pose runtime (11 MB) and model (6 MB) are precached, so the first install is now 127 files, 50.8 MB. Only the SIMD build of the runtime is bundled (every current Chrome on Android supports it). | Open |

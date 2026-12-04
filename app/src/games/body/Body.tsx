@@ -4,11 +4,12 @@ import { HelperButton, IconTile, PatientScreen, iconByName } from "@/design";
 import { useT } from "@/i18n";
 import type { GameResult, StepFrame } from "../types";
 import { BodyFigure } from "./BodyFigure";
+import { PoseCamera } from "./PoseCamera";
 import { COMMANDS, hitPart, isFinished, MAX_SCORE, type Part } from "./hits";
 
 interface Answer {
   command: string;
-  method: "helper" | "figure";
+  method: "helper" | "figure" | "camera";
   correct: boolean;
   part?: Part | null;
   tap?: { x: number; y: number };
@@ -20,6 +21,8 @@ interface BodyProps {
   onDone: (result: GameResult) => void;
   /** Debug: open at this command (0 to 7). */
   debugCommand?: number;
+  /** Camera consent is on, the camera switch is on, and the patient's settings allow it (task B5). */
+  cameraConsent?: boolean;
 }
 
 const median = (xs: number[]) => {
@@ -29,11 +32,12 @@ const median = (xs: number[]) => {
 
 /**
  * Game 2, the body game (RUDAS visuospatial orientation, 5 points). Up to eight commands, stopping at five
- * correct. Commands 1 to 4 are about the person's own body; the family member presses "did it" or "did not"
- * in the helper strip (the camera does this from task B5). Commands 5 to 8 are answered by touching the figure,
+ * correct. Commands 1 to 4 are about the person's own body: with camera consent the camera sees it done (held for
+ * half a second); the family member's "did it" / "did not" in the helper strip always stay as the fallback, and
+ * the camera is on only during these four commands. Commands 5 to 8 are answered by touching the figure,
  * who faces the player, so the figure's left is on the player's right. No answer is marked right or wrong.
  */
-export function Body({ frame, onDone, debugCommand }: BodyProps) {
+export function Body({ frame, onDone, debugCommand, cameraConsent = false }: BodyProps) {
   const { tr } = useT();
   const [index, setIndex] = useState(debugCommand ?? 0);
   const answers = useRef<Answer[]>([]);
@@ -68,6 +72,10 @@ export function Body({ frame, onDone, debugCommand }: BodyProps) {
     });
   };
 
+  // The camera calls back from its own loop: always reach the latest answer function.
+  const answerRef = useRef(answer);
+  answerRef.current = answer;
+
   if (command.check === "helper") {
     return (
       <PatientScreen
@@ -84,10 +92,13 @@ export function Body({ frame, onDone, debugCommand }: BodyProps) {
           </>
         }
       >
-        <div data-screen="body-helper" data-command={command.key} className="flex flex-1 items-center justify-center">
+        <div data-screen="body-helper" data-command={command.key} className="flex flex-1 items-center justify-center gap-10">
           <div style={{ width: "var(--choice-w)" }}>
             <IconTile icon={iconByName(command.icon ?? "PersonStanding")} />
           </div>
+          {cameraConsent && command.pose && (
+            <PoseCamera command={command.pose} cameraConsent={cameraConsent} onDone={() => answerRef.current({ method: "camera", correct: true })} />
+          )}
         </div>
       </PatientScreen>
     );

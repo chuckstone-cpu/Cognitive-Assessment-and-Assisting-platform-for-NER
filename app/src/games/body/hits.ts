@@ -46,7 +46,7 @@ export function hitPart(x: number, y: number): Part | null {
   return best?.part ?? null;
 }
 
-/** The eight commands, in order (section 8, game 2). 1 to 4 are checked by the family member (camera in B5). */
+/** The eight commands, in order (section 8, game 2). 1 to 4: the camera when allowed, else the family member. */
 export interface BodyCommand {
   key: string;
   check: "helper" | "figure";
@@ -54,13 +54,15 @@ export interface BodyCommand {
   target?: Part;
   /** For helper commands: an icon for the illustration. */
   icon?: string;
+  /** For helper commands: the camera check (task B5). The helper buttons stay as the fallback. */
+  pose?: "rightFoot" | "leftHand" | "rightHandLeftShoulder" | "leftHandRightEar";
 }
 
 export const COMMANDS: BodyCommand[] = [
-  { key: "body.cmd.rightFoot", check: "helper", icon: "Footprints" },
-  { key: "body.cmd.leftHand", check: "helper", icon: "Hand" },
-  { key: "body.cmd.rightHandLeftShoulder", check: "helper", icon: "Hand" },
-  { key: "body.cmd.leftHandRightEar", check: "helper", icon: "Ear" },
+  { key: "body.cmd.rightFoot", check: "helper", icon: "Footprints", pose: "rightFoot" },
+  { key: "body.cmd.leftHand", check: "helper", icon: "Hand", pose: "leftHand" },
+  { key: "body.cmd.rightHandLeftShoulder", check: "helper", icon: "Hand", pose: "rightHandLeftShoulder" },
+  { key: "body.cmd.leftHandRightEar", check: "helper", icon: "Ear", pose: "leftHandRightEar" },
   { key: "body.cmd.figLeftKnee", check: "figure", target: "leftKnee" },
   { key: "body.cmd.figRightElbow", check: "figure", target: "rightElbow" },
   { key: "body.cmd.figLeftEye", check: "figure", target: "leftEye" },

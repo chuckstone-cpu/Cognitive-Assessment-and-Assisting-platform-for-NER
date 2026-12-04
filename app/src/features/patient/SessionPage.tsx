@@ -12,6 +12,7 @@ import {
   saveStep,
   useConsent,
   voiceAllowed,
+  cameraAllowed,
   startLiveSession,
   timeKey,
   useCurrentPatient,
@@ -122,6 +123,8 @@ export function SessionPage() {
   // The engines check the latest consent entry before using the microphone (section 10.3); S7 switches it off too.
   const micSwitch = useDemoStore((s) => s.engines.mic);
   const voiceConsent = voiceAllowed(consent.latest) && !prefs.noCameraMic && micSwitch;
+  const cameraSwitch = useDemoStore((s) => s.engines.camera);
+  const cameraConsent = cameraAllowed(consent.latest) && !prefs.noCameraMic && cameraSwitch;
 
   const [run, setRun] = useState<RunState>(debug ?? { stepIndex: 0, phase: "intro", overlay: null });
   const [session, setSession] = useState<SessionRow | null>(null);
@@ -283,7 +286,7 @@ export function SessionPage() {
   } else if (run.phase === "play" && step.id === "body") {
     body = (
       <div data-step={step.id} className="contents">
-        <bodyGame.Play frame={frame} onDone={stepDone} debugCommand={run.gameDebug === "body-figure" ? 4 : undefined} />
+        <bodyGame.Play frame={frame} onDone={stepDone} debugCommand={run.gameDebug === "body-figure" ? 4 : undefined} cameraConsent={cameraConsent && !debug} />
       </div>
     );
   } else if (run.phase === "play" && step.id === "language") {

@@ -17,6 +17,8 @@ export {
 export { useCurrentPatient } from "./usePatient";
 export { loadEngineState, saveAbility, type EngineState } from "./irt";
 export { saveAcoustic } from "./acoustic";
+export { runTriage } from "./triage";
+export { computeAlerts, triageInputFor } from "./triageInput";
 export {
   DEFAULT_SCOPES,
   useConsent,
@@ -28,4 +30,5 @@ export {
   savePatientSettings,
   mockAbhaNumber,
   voiceAllowed,
+  cameraAllowed,
 } from "./consent";

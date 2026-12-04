@@ -1,5 +1,6 @@
 import type { DemoPatient, Pack, Story } from "@/pack/types";
 import { cutoffFor, sessionTotal } from "@/engine/rudas";
+import { computeAlerts } from "./triageInput";
 import { addDays } from "./clock";
 import { makeRng, type Rng } from "./rng";
 import {
@@ -220,13 +221,8 @@ function seedPatient(p: DemoPatient, today: string, out: SeedData, clinicId: str
     });
   }
 
-  // Seeded alerts (task B4 computes them from these numbers instead).
-  const alert = (rule: AlertRow["rule"], partial: Omit<AlertRow, "id" | "patientId" | "rule" | "status">) =>
-    out.alerts.push({ id: `alert-${p.id}-${rule}`, patientId: p.id, rule, status: "open", ...partial });
-  if (p.story === "decline") alert("decline", { audience: ["asha", "clinic"], ashaColour: "amber", urgent: false, raisedAt: `${addDays(today, -2)}T10:00:00` });
-  if (p.story === "voice") alert("voice", { audience: ["asha", "clinic"], ashaColour: "amber", urgent: true, raisedAt: `${addDays(today, -1)}T10:00:00` });
-  if (p.story === "belowCutoff") alert("belowCutoff", { audience: ["clinic", "asha"], ashaColour: "blue", urgent: false, raisedAt: `${addDays(today, -7)}T10:00:00` });
-  if (p.story === "notPlaying") alert("notPlaying", { audience: ["family"], ashaColour: null, urgent: false, raisedAt: `${addDays(today, -1)}T10:00:00` });
+  // Alerts are computed by the triage engine from these numbers (task B4), exactly as after a live session.
+  out.alerts.push(...computeAlerts(out.patients.at(-1)!, out, today));
 
   // One bundle waiting on the tablet for three of the patients, for the sync screen (task A15).
   if (["steady", "decline", "voice"].includes(p.story)) {

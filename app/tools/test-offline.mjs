@@ -100,6 +100,17 @@ try {
   await shot("role-picker-offline");
   check("the OFFLINE chip appears when the network is off", (await page.locator("[data-offline]").count()) === 1);
 
+  // B5: the pose model and its runtime come from the service worker cache with the network off.
+  const models = await page.evaluate(async () => {
+    const size = async (u) => {
+      const r = await fetch(u);
+      return r.ok ? (await r.arrayBuffer()).byteLength : 0;
+    };
+    return { model: await size("/models/pose_landmarker_lite.task"), wasm: await size("/models/wasm/vision_wasm_internal.wasm"), loader: await size("/models/wasm/vision_wasm_internal.js") };
+  });
+  console.log(`INFO  pose model files read offline (bytes): ${JSON.stringify(models)}`);
+  check("the pose model and its runtime load from /models/ offline", models.model > 5_000_000 && models.wasm > 10_000_000 && models.loader > 100_000);
+
   // 1. Role picker: English and back.
   await press(page.locator('[data-lang-toggle] button[lang="en"]'));
   await shot("role-picker-english");

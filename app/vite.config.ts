@@ -25,9 +25,10 @@ export default defineConfig({
         icons: [{ src: "/icons/app-mark.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,svg,png,jpg,jpeg,webp,woff,woff2}"],
+        globPatterns: ["**/*.{js,css,html,svg,png,jpg,jpeg,webp,woff,woff2,wasm,task}"],
         // The largest pack photograph is about 1.1 MB.
-        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        // The pose model runtime (about 11 MB) and model (about 6 MB) are cached too, for offline use (task B5).
+        maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
         navigateFallback: "/index.html",
         cleanupOutdatedCaches: true,
       },

@@ -110,3 +110,8 @@ export function mockAbhaNumber(): string {
 export function voiceAllowed(latest: ConsentRow | null | undefined): boolean {
   return !!latest && latest.action !== "withdraw" && latest.scopes.voice === true;
 }
+
+/** True when the latest consent entry is active and allows the camera (01_BUILD_SPEC section 10.3). */
+export function cameraAllowed(latest: ConsentRow | null | undefined): boolean {
+  return !!latest && latest.action !== "withdraw" && latest.scopes.camera === true;
+}

@@ -143,6 +143,8 @@ export interface AlertRow {
   raisedAt: string;
   status: "open" | "visited";
   outcome?: "fine" | "referred" | "notMet";
+  /** The numbers behind the rule's decision (task B4). */
+  detail?: Record<string, number | string | boolean>;
 }
 
 export interface ConsentScopes {

@@ -5,6 +5,7 @@ import { addDays, daysBetween, demoToday, timeKey, demoNow } from "./clock";
 import { clearAll, db, TABLE_NAMES } from "./db";
 import { sessionTotal } from "@/engine/rudas";
 import { generateSeed, SEED_VERSION } from "./seed";
+import { runTriage } from "./triage";
 import { DOMAINS, type Domain, type DomainResult, type SessionRow, type StepRecord } from "./types";
 
 /** Re-runs a database query whenever the tables it reads change. Undefined until the first answer. */
@@ -134,6 +135,8 @@ export async function finishSession(sessionId: string): Promise<void> {
   const row = await db.sessions.get(sessionId);
   const total = row ? sessionTotal(row.kind, Object.fromEntries(DOMAINS.map((d) => [d, row.domains[d]?.score]))) : null;
   await db.sessions.update(sessionId, { complete: true, endedAt: timeKey(demoNow()), total });
+  // Triage runs after each session (section 9.5).
+  if (row) await runTriage(demoToday(), [row.patientId]);
 }
 
 export async function markTaught(patientId: string, taught = true): Promise<void> {
