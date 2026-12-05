@@ -147,6 +147,14 @@ async function playSession(page) {
   }
 }
 
+/** The ASHA collects and delivers (task C3): only then does the clinic see the session. */
+const deliverToClinic = (page) =>
+  page.evaluate(async () => {
+    const { collectBundles, deliverBundles } = await import("/src/data/index.ts");
+    await collectBundles();
+    await deliverBundles();
+  });
+
 const lastLive = (page) =>
   page.evaluate(async () => {
     const db = window.__xoworoni.db;
@@ -189,6 +197,11 @@ try {
   await page.waitForFunction(() => !document.body.innerText.includes("Working:") && document.querySelector("[data-fingerprint]")?.textContent?.length === 64, null, { timeout: 60_000 });
   await page.evaluate((id) => window.__xoworoni.db.patients.update(id, { taught: true }), patient);
   await setDemo(page, { currentPatientId: patient, dayOffset: 0, timeOfDay: "real" });
+  // Sharing on (through the app's sealed ledger), so each session's bundle can reach the clinic (task C3).
+  await page.evaluate(async (id) => {
+    const { changeConsent } = await import("/src/data/index.ts");
+    await changeConsent(id, `guardian-${id}`, { games: true, voice: false, camera: false, share: true, research: false });
+  }, patient);
 
   console.log("\n== B1 weekly check ==");
   const before = await chart(page, patient);
@@ -198,6 +211,7 @@ try {
   info("estimates before (last seeded session)", priorEst);
 
   await playSession(page);
+  await deliverToClinic(page);
   const check1 = await lastLive(page);
   info("check session", check1);
   check("today's first session is the weekly check", check1.kind === "check" && check1.complete);
@@ -239,6 +253,7 @@ try {
   await setDemo(page, { dayOffset: 1 });
   const est = await previousEstimates(page, patient);
   await playSession(page);
+  await deliverToClinic(page);
   const practice = await lastLive(page);
   info("practice session", practice);
   check("the next day is daily practice", practice.kind === "practice" && practice.complete);

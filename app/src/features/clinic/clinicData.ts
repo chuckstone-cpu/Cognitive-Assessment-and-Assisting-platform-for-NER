@@ -35,9 +35,19 @@ export interface DomainPoint {
 
 const round = (n: number, p = 2) => Math.round(n * 10 ** p) / 10 ** p;
 
+/**
+ * Sessions played on the tablet whose bundle has not reached the health centre yet (task C3). The clinic view
+ * leaves them, and their ability and voice rows, out until "deliver" (or a bundle file) brings them in.
+ */
+async function notYetAtClinic(patientId?: string): Promise<Set<string>> {
+  const sessions = patientId ? await db.sessions.where("patientId").equals(patientId).toArray() : await db.sessions.toArray();
+  return new Set(sessions.filter((s) => s.atClinic === false).map((s) => s.id));
+}
+
 /** Overall ability per session: the mean of the six domain thetas, with SE = sqrt(sum se^2) / 6. */
 export async function thetaSeries(patientId: string): Promise<ThetaPoint[]> {
-  const rows = await db.abilities.where("patientId").equals(patientId).toArray();
+  const hidden = await notYetAtClinic(patientId);
+  const rows = (await db.abilities.where("patientId").equals(patientId).toArray()).filter((r) => !hidden.has(r.sessionId));
   const bySession = new Map<string, { date: string; thetas: number[]; ses: number[] }>();
   for (const r of rows) {
     const s = bySession.get(r.sessionId) ?? { date: r.date, thetas: [], ses: [] };
@@ -94,7 +104,7 @@ export function useClinicList(today: string) {
     const [patients, sessions, alerts] = await Promise.all([db.patients.toArray(), db.sessions.toArray(), db.alerts.toArray()]);
     const rows: ClinicRow[] = [];
     for (const p of patients) {
-      const own = sessions.filter((s) => s.patientId === p.id && s.complete);
+      const own = sessions.filter((s) => s.patientId === p.id && s.complete && s.atClinic !== false);
       const check = latestCheck(own);
       const open = alerts.filter((a) => a.patientId === p.id && a.status === "open" && a.audience.includes("clinic"));
       rows.push({
@@ -136,13 +146,14 @@ export function usePatientRecord(id: string | undefined) {
       db.acoustics.where("patientId").equals(id).toArray(),
       db.alerts.where("patientId").equals(id).toArray(),
     ]);
-    const done = sessions.filter((s) => s.complete).sort((a, b) => a.date.localeCompare(b.date));
+    const hidden = new Set(sessions.filter((s) => s.atClinic === false).map((s) => s.id));
+    const done = sessions.filter((s) => s.complete && !hidden.has(s.id)).sort((a, b) => a.date.localeCompare(b.date));
     const bySession = new Map(done.map((s) => [s.id, s]));
     const domains = Object.fromEntries(
       DOMAINS.map((d) => [
         d,
         abilities
-          .filter((a) => a.domain === d)
+          .filter((a) => a.domain === d && !hidden.has(a.sessionId))
           .sort((a, b) => a.date.localeCompare(b.date))
           .map((a): DomainPoint => {
             const r = bySession.get(a.sessionId)?.domains[d];
@@ -161,7 +172,7 @@ export function usePatientRecord(id: string | undefined) {
       baseline: baselineOf(theta),
       domains,
       // Only the animal-names game is a comparable task; album talk is stored but kept out of the trend.
-      acoustics: acoustics.filter((a) => a.source !== "album").sort((a, b) => a.date.localeCompare(b.date)),
+      acoustics: acoustics.filter((a) => a.source !== "album" && !hidden.has(a.sessionId)).sort((a, b) => a.date.localeCompare(b.date)),
       alerts: alerts.sort((a, b) => a.raisedAt.localeCompare(b.raisedAt)),
     };
   }, [id]);

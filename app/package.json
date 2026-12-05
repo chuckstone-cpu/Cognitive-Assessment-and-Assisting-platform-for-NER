@@ -20,6 +20,9 @@
     "test:voice": "node tools/test-voice.mjs",
     "test:triage": "node tools/test-triage.mjs",
     "test:pose": "node tools/test-pose.mjs",
+    "audio-list": "node tools/make-audio-list.mjs",
+    "test:sync": "node tools/test-sync.mjs",
+    "test:audio": "node tools/test-audio.mjs",
     "test:offline": "node tools/test-offline.mjs"
   },
   "dependencies": {

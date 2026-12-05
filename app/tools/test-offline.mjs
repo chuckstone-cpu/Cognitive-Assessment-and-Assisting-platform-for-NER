@@ -1,7 +1,8 @@
-// Task A17: the Phase A demo walkthrough (01_BUILD_SPEC section 11) with the network off.
+// Tasks A17 and C5: the demo walkthrough (01_BUILD_SPEC section 11) with the network off.
 //   npm run build && npm run test:offline
 // Serves the production build, loads it once online (the service worker precaches everything), then turns the
-// network off and walks every demo step through the real UI. Numbered screenshots go to reports/A17/.
+// network off and walks every demo step through the real UI. Numbered screenshots go to reports/<task>/
+// (REPORT_TASK, default C5, the final walkthrough; the Phase A run kept its own in reports/A17/).
 
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
@@ -10,7 +11,8 @@ import { chromium } from "playwright";
 import { preview } from "vite";
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const outDir = path.resolve(appDir, "..", "reports", "A17");
+const reportTask = process.env.REPORT_TASK ?? "C5";
+const outDir = path.resolve(appDir, "..", "reports", reportTask);
 await mkdir(outDir, { recursive: true });
 
 const server = await preview({ root: appDir, preview: { port: 4183, strictPort: false }, logLevel: "error" });
@@ -39,7 +41,7 @@ async function shot(name) {
   n++;
   const file = path.join(outDir, `${String(n).padStart(2, "0")}-${name}.png`);
   await page.screenshot({ path: file });
-  console.log(`saved reports/A17/${path.basename(file)}${broken.length ? `  BROKEN PICTURES: ${broken.join(", ")}` : ""}`);
+  console.log(`saved reports/${reportTask}/${path.basename(file)}${broken.length ? `  BROKEN PICTURES: ${broken.join(", ")}` : ""}`);
 }
 const sleep = (ms) => page.waitForTimeout(ms);
 const visibleShell = `[...document.querySelectorAll("[data-patient-shell]")].find((e) => e.checkVisibility())`;
@@ -270,6 +272,10 @@ try {
   await page.waitForFunction(() => document.querySelectorAll("[data-ledger-row]").length >= 2);
   await shot("consent-voice-off-ledger");
   check("turning voice off adds a ledger entry offline", (await page.locator("[data-ledger-row]").count()) >= 2);
+  await press(page.getByRole("button", { name: /Verify/ }));
+  await page.waitForSelector("[data-ledger-check]");
+  await shot("consent-ledger-verified");
+  check("C1: the ledger verifies as intact offline", (await page.locator("[data-ledger-check]").getAttribute("data-ledger-check")) === "intact");
 
   // 7. Demo console: what is simulated.
   await page.goto(`${base}/dev/console`, { waitUntil: "load" });

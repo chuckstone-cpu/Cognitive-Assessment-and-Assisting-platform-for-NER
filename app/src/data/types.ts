@@ -1,4 +1,5 @@
 import type { GameId, Lang, SchoolingBand, Story } from "@/pack/types";
+import type { SyncBundle } from "@/sync/bundle";
 
 // Local database rows (01_BUILD_SPEC section 10.1). Dates are local calendar days "YYYY-MM-DD";
 // times are local "YYYY-MM-DDTHH:MM:SS" with no zone, because the demo clock can be moved.
@@ -96,6 +97,11 @@ export interface SessionRow {
   /** Out of 30. Null until every domain has a score. */
   total: number | null;
   steps: StepRecord[];
+  /**
+   * False for a live session until its bundle has been delivered to the health centre (task C3); the clinic view
+   * leaves it out until then. Seeded history is already at the clinic.
+   */
+  atClinic?: boolean;
   /** Flowers earned (one per finished game). */
   flowers: number;
   helperAssisted: boolean;
@@ -169,24 +175,8 @@ export interface ConsentRow {
   signedName?: string;
 }
 
-export interface BundleRow {
-  id: string;
-  patientId: string;
-  sessionId: string;
-  source: string;
-  destination: string;
-  createdAt: string;
-  lifetimeDays: number;
-  sizeBytes: number;
-  holder: "tablet" | "asha" | "clinic";
-  hops: { holder: "tablet" | "asha" | "clinic"; at: string }[];
-  /** Filled in task C3 (real AES-256-GCM). Null on seeded Phase A bundles. */
-  sha256: string | null;
-  payloadCipher: string | null;
-  iv: string | null;
-  /** When the tablet was shown the health centre's delivery receipt (on the next collect after delivery). */
-  receiptAt?: string;
-}
+/** A sync bundle as stored on this device (01_BUILD_SPEC section 10.5): see sync/bundle.ts. */
+export type BundleRow = SyncBundle;
 
 export interface FamilyPhotoRow {
   id: string;

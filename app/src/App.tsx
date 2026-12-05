@@ -9,7 +9,7 @@ import { router } from "@/routes";
 declare global {
   interface Window {
     /** Development only: lets the test and screenshot scripts read the local database. */
-    __xoworoni?: { db: typeof db; lastResult?: unknown };
+    __xoworoni?: { db: typeof db; lastResult?: unknown; spoken?: Set<string> };
   }
 }
 
@@ -21,7 +21,7 @@ export function App() {
   const today = useDemoClock().today;
 
   useEffect(() => {
-    if (import.meta.env.DEV) window.__xoworoni = { db };
+    if (import.meta.env.DEV) window.__xoworoni = { db, spoken: new Set() };
   }, []);
 
   // Seed on the first run, then triage for the demo date (section 9.5): moving the clock can raise "not playing".

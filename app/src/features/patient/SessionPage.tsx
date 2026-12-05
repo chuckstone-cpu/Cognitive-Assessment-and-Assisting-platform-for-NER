@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button, FlowerRow, IconTile, PackImage, PatientScreen, iconByName, usePatientPrefs } from "@/design";
 import {
+  createSessionBundle,
   demoNow,
   finishSession,
   loadEngineState,
@@ -218,7 +219,11 @@ export function SessionPage() {
   const nextStep = async () => {
     const last = run.stepIndex === STEPS.length - 1;
     if (last) {
-      if (session) await finishSession(session.id);
+      if (session) {
+        await finishSession(session.id);
+        // One encrypted bundle for the health centre, only if sharing is allowed (task C3).
+        await createSessionBundle(session.id, pack);
+      }
       navigate("/p/done");
       return;
     }

@@ -30,5 +30,8 @@ export {
   savePatientSettings,
   mockAbhaNumber,
   voiceAllowed,
+  shareAllowed,
+  verifyConsentLedger,
   cameraAllowed,
 } from "./consent";
+export { clinicKey, collectBundles, createSessionBundle, deliverBundles, forgetClinicKey, importBundleFile, sealSeededBundles } from "./bundles";

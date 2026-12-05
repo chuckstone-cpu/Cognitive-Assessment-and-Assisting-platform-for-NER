@@ -1,13 +1,16 @@
-import { ArrowDown, ArrowRight, Building2, Lock, MailCheck, PackageOpen, Smartphone, Tablet, Upload, Download, type LucideIcon } from "lucide-react";
-import { useState } from "react";
+import { ArrowDown, ArrowRight, Building2, FileDown, FileUp, Lock, MailCheck, PackageOpen, Smartphone, Tablet, Upload, Download, type LucideIcon } from "lucide-react";
+import { useRef, useState } from "react";
 import { Button, Card, Chip, Dialog, RoleShell, Toggle } from "@/design";
-import { daysBetween, db, demoNow, hashString, timeKey, useDemoClock, useDemoStore, useLive, type BundleRow } from "@/data";
+import { collectBundles, daysBetween, db, deliverBundles, hashString, importBundleFile, useDemoClock, useDemoStore, useLive, type BundleRow } from "@/data";
+import { bundleFile } from "@/sync/bundle";
+import { BundleError } from "@/sync/crypto";
 import { useT } from "@/i18n";
 import { Txt } from "./AlertsPage";
 
 // Data-mule sync (01_BUILD_SPEC section 7.12): delay-tolerant networking in fifteen seconds.
-// Moving bundles between devices is simulated (a real one needs a native app); the bundles here are the seeded
-// Phase A records. Encryption and the SHA-256 seal are added in task C3.
+// Moving bundles between devices is simulated (a real one needs a native app), but the bundles are real: each
+// is an AES-256-GCM encrypted FHIR bundle with a SHA-256 seal (task C3), and "deliver" decrypts and merges it.
+// Saving a bundle as a file and loading it back is the one real transport.
 
 const STEP_MS = 400; // each card slides in turn
 
@@ -44,25 +47,48 @@ export function SyncPage() {
   const patients = useLive(async () => new Map((await db.patients.toArray()).map((p) => [p.id, p])), []);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<BundleRow | null>(null);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const role = tr("role.asha");
   const title = tr("sync.title");
   const canDeliver = network.phc || network.asha4g;
 
-  const move = async (from: Holder, to: Holder) => {
+  const move = async (to: "asha" | "clinic") => {
     setBusy(true);
+    setMessage(null);
     try {
-      const list = (await db.bundles.where("holder").equals(from).toArray()).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-      if (from === "tablet") {
-        // The phone also brings back the health centre's receipts for bundles delivered earlier.
-        const delivered = await db.bundles.where("holder").equals("clinic").filter((b) => !b.receiptAt).toArray();
-        for (const b of delivered) await db.bundles.update(b.id, { receiptAt: timeKey(demoNow()) });
-      }
-      for (const b of list) {
-        await db.bundles.update(b.id, { holder: to, hops: [...b.hops, { holder: to, at: timeKey(demoNow()) }] });
+      // Collect also brings back the health centre's receipts; deliver decrypts and merges each bundle.
+      const step = async () => {
         await wait(STEP_MS);
-      }
+      };
+      const moved = to === "asha" ? await collectBundles(step) : await deliverBundles(step);
+      if (to === "clinic" && moved.length) setMessage({ ok: true, text: t("sync.clinicView", { n: String(moved.length) }) });
+    } catch (e) {
+      setMessage({ ok: false, text: e instanceof BundleError ? `${t("sync.importFailed")} ${e.message}` : String(e) });
     } finally {
       setBusy(false);
+    }
+  };
+
+  const saveFile = (b: BundleRow) => {
+    const url = URL.createObjectURL(new Blob([bundleFile(b)], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${shortId(b.id)}.bundle.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const loadFile = async (file: File | undefined) => {
+    if (!file) return;
+    setMessage(null);
+    try {
+      await importBundleFile(await file.text());
+      setMessage({ ok: true, text: t("sync.imported") });
+    } catch (e) {
+      setMessage({ ok: false, text: e instanceof BundleError ? `${t("sync.importFailed")} ${e.message}` : String(e) });
+    } finally {
+      if (fileInput.current) fileInput.current.value = "";
     }
   };
 
@@ -145,18 +171,27 @@ export function SyncPage() {
         })}
       </div>
 
-      <div className="mt-3">
-        <Button size="lg" variant="quiet" icon={PackageOpen} onPress={() => setOpen((bundles ?? [])[0] ?? null)} lang={tr("sync.open").lang}>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <Button size="lg" variant="quiet" icon={PackageOpen} onPress={() => setOpen([...(bundles ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null)} lang={tr("sync.open").lang}>
           {t("sync.open")}
         </Button>
+        <Button size="lg" variant="quiet" icon={FileUp} onPress={() => fileInput.current?.click()} lang={tr("sync.import").lang}>
+          {t("sync.import")}
+        </Button>
+        <input ref={fileInput} type="file" accept=".json,application/json" className="hidden" data-bundle-input onChange={(e) => void loadFile(e.target.files?.[0])} />
       </div>
+      {message && (
+        <p className="mt-2 text-[16px] font-bold text-ink" role="status" data-sync-message={message.ok ? "ok" : "failed"}>
+          {message.text}
+        </p>
+      )}
 
       <div className="sticky bottom-0 -mx-4 mt-4 flex flex-col gap-3 bg-surface px-4 pb-4 pt-2 md:flex-row" data-primary-action>
-        <Button size="lg" icon={Upload} className="w-full !min-h-[64px]" disabled={busy} onPress={() => move("tablet", "asha")} lang={tr("sync.collect").lang}>
+        <Button size="lg" icon={Upload} className="w-full !min-h-[64px]" disabled={busy} onPress={() => move("asha")} lang={tr("sync.collect").lang}>
           <span data-collect>{t("sync.collect")}</span>
         </Button>
         <div className="flex w-full flex-col gap-1">
-          <Button size="lg" variant="secondary" icon={Download} className="w-full !min-h-[64px]" disabled={busy || !canDeliver} onPress={() => move("asha", "clinic")} lang={tr("sync.deliver").lang}>
+          <Button size="lg" variant="secondary" icon={Download} className="w-full !min-h-[64px]" disabled={busy || !canDeliver} onPress={() => move("clinic")} lang={tr("sync.deliver").lang}>
             <span data-deliver data-enabled={canDeliver}>
               {t("sync.deliver")}
             </span>
@@ -185,12 +220,16 @@ export function SyncPage() {
             <dt className="font-bold"><Txt k="sync.size" /></dt>
             <dd>{(open.sizeBytes / 1000).toFixed(1)} kB</dd>
             <dt className="font-bold"><Txt k="sync.sha" /></dt>
-            <dd className="font-mono">{open.sha256 ?? "-"}</dd>
+            <dd className="break-all font-mono">{open.sha256 ?? "-"}</dd>
             <dt className="font-bold"><Txt k="sync.payload" /></dt>
-            <dd className="font-mono">{open.payloadCipher ? `${open.payloadCipher.slice(0, 60)}…` : "-"}</dd>
-            <dd className="col-span-2 mt-2 flex flex-wrap items-center gap-2">
-              <Chip variant="simulated" size="lg" />
-              <Txt k="sync.cryptoLater" />
+            <dd className="break-all font-mono" data-cipher-preview>{open.payloadCipher ? `${open.payloadCipher.slice(0, 60)}…` : "-"}</dd>
+            <dd className="col-span-2 mt-2 text-[16px]" data-crypto-note>
+              <Txt k="sync.cryptoNote" />
+            </dd>
+            <dd className="col-span-2 mt-2">
+              <Button size="lg" variant="secondary" icon={FileDown} onPress={() => saveFile(open)} lang={tr("sync.export").lang}>
+                {t("sync.export")}
+              </Button>
             </dd>
           </dl>
         )}

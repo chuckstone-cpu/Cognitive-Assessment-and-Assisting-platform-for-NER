@@ -209,7 +209,8 @@ async function micSpy(ctx, deny = false) {
     if (!md) return;
     const orig = md.getUserMedia.bind(md);
     md.getUserMedia = (c) => {
-      window.__gum++;
+      // Only microphone requests count here (the body game can open the camera, task B5; it is off in this test).
+      if (c?.audio) window.__gum++;
       return denyIt ? Promise.reject(new DOMException("Permission denied", "NotAllowedError")) : orig(c);
     };
   }, deny);
@@ -253,7 +254,7 @@ async function setConsent(page, patient, voice) {
         guardianId: g?.id ?? "guardian-test",
         at: new Date().toISOString().slice(0, 19),
         action: all.length ? "change" : "grant",
-        scopes: { games: true, voice, camera: true, share: true, research: false },
+        scopes: { games: true, voice, camera: false, share: true, research: false },
         prevHash: null,
         hash: null,
       });
@@ -277,7 +278,7 @@ try {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, permissions: ["microphone"] });
   await micSpy(ctx);
   const page = await ctx.newPage();
-  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  page.on("console", (m) => m.type() === "error" && !m.text().startsWith("INFO: Created TensorFlow Lite XNNPACK delegate") && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto(`${base}/dev/console`, { waitUntil: "networkidle" });
   await page.waitForFunction(() => document.querySelector('[data-count="patients"]')?.textContent === "5", null, { timeout: 30_000 });
@@ -289,7 +290,7 @@ try {
   );
   await page.evaluate((id) => window.__xoworoni.db.patients.update(id, { taught: true }), patient);
   await setConsent(page, patient, true);
-  await setDemo(page, { currentPatientId: patient, dayOffset: 0, timeOfDay: "real", engines: { camera: true, mic: true, simulateAnimals: false } });
+  await setDemo(page, { currentPatientId: patient, dayOffset: 0, timeOfDay: "real", engines: { camera: false, mic: true, simulateAnimals: false } });
 
   console.log("\n== B3 consent on, microphone working (synthetic voice) ==");
   const before = await voiceRows(page, patient);
@@ -326,6 +327,12 @@ try {
     JSON.stringify(on.acoustic),
   );
   check("the synthetic voice's pitch is found (150 Hz)", Math.abs(on.raw.voice.f0MedianHz - 150) <= 3, `${on.raw.voice.f0MedianHz} Hz`);
+  // The ASHA collects and delivers (task C3): only then does the clinic see the session.
+  await page.evaluate(async () => {
+    const { collectBundles, deliverBundles } = await import("/src/data/index.ts");
+    await collectBundles();
+    await deliverBundles();
+  });
   const after = await voiceRows(page, patient);
   info("clinic voice points after", after);
   check("the clinic voice tab gains a point", after === before + 1);
@@ -366,7 +373,7 @@ try {
     await p.waitForFunction(async () => (await window.__xoworoni?.db.patients.count()) === 5, null, { timeout: 60_000 });
     await p.evaluate((id) => window.__xoworoni.db.patients.update(id, { taught: true }), patient);
     await setConsent(p, patient, true);
-    await setDemo(p, { currentPatientId: patient, dayOffset: 1, timeOfDay: "real", engines: { camera: true, mic: true, simulateAnimals: false } });
+    await setDemo(p, { currentPatientId: patient, dayOffset: 1, timeOfDay: "real", engines: { camera: false, mic: true, simulateAnimals: false } });
     let status = null;
     await playSession(p, "helper", async (pg) => {
       await pg.waitForFunction(() => document.querySelector("[data-mic-status]")?.dataset.micStatus === "denied", null, { timeout: 10_000 });
@@ -395,7 +402,7 @@ try {
     await p.waitForFunction(async () => (await window.__xoworoni?.db.patients.count()) === 5, null, { timeout: 60_000 });
     await p.evaluate((id) => window.__xoworoni.db.patients.update(id, { taught: true }), patient);
     await setConsent(p, patient, false);
-    await setDemo(p, { currentPatientId: patient, dayOffset: 2, timeOfDay: "real", engines: { camera: true, mic: true, simulateAnimals: false } });
+    await setDemo(p, { currentPatientId: patient, dayOffset: 2, timeOfDay: "real", engines: { camera: false, mic: true, simulateAnimals: false } });
     let seen = null;
     await playSession(p, "helper", async (pg) => {
       await sleep(pg, 1500);

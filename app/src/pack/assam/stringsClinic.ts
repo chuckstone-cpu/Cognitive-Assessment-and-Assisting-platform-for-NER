@@ -58,7 +58,6 @@ export const stringsClinic: Record<string, Record<Lang, string>> = {
   "c.voice.baseline": T("Shaded: own baseline, mean plus or minus one SD of the first 14 days"),
   "c.voice.note": T("These measures are language-independent. No speech was transcribed or stored; only numbers are kept."),
   "c.fhir": T("FHIR R4 bundle"),
-  "c.fhirPlaceholder": T("Placeholder: the full, validated bundle is built in task C2."),
   "c.download": T("Download .json"),
   "c.consentPanel": T("Consent"),
   "c.notes": T("Notes"),

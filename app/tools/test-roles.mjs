@@ -256,7 +256,11 @@ try {
     await page.waitForSelector("[data-family-photos='1']");
     await page.goto(`${base}/p/album`, { waitUntil: "networkidle" });
     await page.waitForSelector("[data-screen=album-list]");
-    check("a photo added in the family album appears in the patient's My family album", (await page.locator("[data-screen=album-list]").getAttribute("data-albums")).endsWith("album.family"));
+    // The album list can draw before the photo query answers on a busy machine: give it a moment.
+    const familyShown = await page
+      .waitForFunction(() => document.querySelector("[data-screen=album-list]")?.dataset.albums?.endsWith("album.family"), null, { timeout: 5000 })
+      .then(() => true, () => false);
+    check("a photo added in the family album appears in the patient's My family album", familyShown);
 
     // Lessons.
     await page.goto(`${base}/g/learn`, { waitUntil: "networkidle" });

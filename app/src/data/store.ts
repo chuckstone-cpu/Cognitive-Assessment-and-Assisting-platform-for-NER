@@ -6,6 +6,7 @@ import { clearAll, db, TABLE_NAMES } from "./db";
 import { sessionTotal } from "@/engine/rudas";
 import { generateSeed, SEED_VERSION } from "./seed";
 import { runTriage } from "./triage";
+import { forgetClinicKey, sealSeededBundles } from "./bundles";
 import { DOMAINS, type Domain, type DomainResult, type SessionRow, type StepRecord } from "./types";
 
 /** Re-runs a database query whenever the tables it reads change. Undefined until the first answer. */
@@ -23,6 +24,7 @@ export function useLive<T>(query: () => Promise<T>, deps: unknown[]): T | undefi
 export async function seedDatabase(pack: Pack): Promise<void> {
   const data = generateSeed(pack, demoToday());
   await clearAll();
+  forgetClinicKey();
   await db.transaction("rw", TABLE_NAMES.map((n) => db.table(n)), async () => {
     await db.patients.bulkAdd(data.patients);
     await db.guardians.bulkAdd(data.guardians);
@@ -33,6 +35,8 @@ export async function seedDatabase(pack: Pack): Promise<void> {
     await db.bundles.bulkAdd(data.bundles);
     await db.settings.put({ key: "seed", value: { version: SEED_VERSION, seededFor: demoToday() } });
   });
+  // The seeded bundles get real encrypted payloads, under a new clinic key (task C3).
+  await sealSeededBundles(pack);
 }
 
 const FIRST_RUN_KEY = "xoworoni.seededOnce";
@@ -64,12 +68,13 @@ async function seedOnFirstRun(pack: Pack): Promise<void> {
   }
 }
 
-/** SHA-256 of every table's rows, sorted by key, so two seeds can be compared at a glance. */
+/** SHA-256 of every table's rows (bundle payloads aside), so two seeds can be compared at a glance. */
 export async function dataFingerprint(): Promise<string> {
   const dump: Record<string, unknown[]> = {};
   for (const name of TABLE_NAMES) {
     if (name === "settings" || name === "familyPhotos") continue;
-    const rows = await db.table(name).toArray();
+    // Encrypted payloads differ on every seed by design (new key, random IV): leave them out of the comparison.
+    const rows = (await db.table(name).toArray()).map((r) => (name === "bundles" ? { ...r, payloadCipher: null, iv: null, sha256: null, sizeBytes: null } : r));
     dump[name] = rows.sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
   }
   const bytes = new TextEncoder().encode(JSON.stringify(dump));
@@ -102,6 +107,7 @@ export async function startLiveSession(patientId: string): Promise<SessionRow> {
     kind: await nextSessionKind(patientId, today),
     complete: false,
     source: "live",
+    atClinic: false,
     domains: {},
     total: null,
     steps: [],

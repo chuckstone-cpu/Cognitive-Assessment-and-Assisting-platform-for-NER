@@ -2,7 +2,8 @@ import { ArrowRight, ShieldCheck, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button, Card, Chip, Dialog, RoleShell, Toggle } from "@/design";
-import { changeConsent, DEFAULT_SCOPES, useConsent, useCurrentPatient, withdrawAndDelete, type ConsentRow, type ConsentScopes } from "@/data";
+import { changeConsent, DEFAULT_SCOPES, useConsent, useCurrentPatient, verifyConsentLedger, withdrawAndDelete, type ConsentRow, type ConsentScopes } from "@/data";
+import type { LedgerCheck } from "@/sync/ledger";
 import { useT } from "@/i18n";
 
 // Consent settings and ledger (01_BUILD_SPEC section 7.10).
@@ -20,6 +21,7 @@ export function ConsentPage() {
   const { patientId, guardian } = useCurrentPatient();
   const { entries, latest, active } = useConsent(patientId);
   const [confirming, setConfirming] = useState(false);
+  const [check, setCheck] = useState<LedgerCheck | null>(null);
   const role = tr("role.guardian");
   const title = tr("consent.title");
 
@@ -27,8 +29,8 @@ export function ConsentPage() {
   const guardianId = latest?.guardianId ?? guardian?.id ?? `guardian-${patientId}`;
   const byName = guardian?.name ?? guardianId;
 
-  const Txt = ({ k }: { k: string }) => {
-    const x = tr(k);
+  const Txt = ({ k, vars }: { k: string; vars?: Record<string, string> }) => {
+    const x = tr(k, vars);
     return <span lang={x.lang}>{x.text}</span>;
   };
 
@@ -91,7 +93,12 @@ export function ConsentPage() {
               {(entries ?? []).map((e, i) => {
                 const diff = changed(entries?.[i - 1], e);
                 return (
-                  <tr key={e.id} className="border-b border-line align-top" data-ledger-row={e.action}>
+                  <tr
+                    key={e.id}
+                    className={`border-b border-line align-top ${check && !check.intact && check.row === i + 1 ? "bg-warn-soft font-bold" : ""}`}
+                    data-ledger-row={e.action}
+                    data-broken={check && !check.intact && check.row === i + 1 ? "true" : undefined}
+                  >
                     <td className="py-2 pr-4">{e.at.replace("T", " ").slice(0, 16)}</td>
                     <td className="py-2 pr-4">
                       <Txt k={`consent.act.${e.action}`} />
@@ -116,13 +123,20 @@ export function ConsentPage() {
           </table>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-4">
-          <Button size="lg" variant="secondary" icon={ShieldCheck} disabled lang={tr("consent.verify").lang}>
+          <Button size="lg" variant="secondary" icon={ShieldCheck} disabled={!entries?.length} onPress={async () => setCheck(await verifyConsentLedger(patientId))} lang={tr("consent.verify").lang}>
             {t("consent.verify")}
           </Button>
-          <Chip variant="info" size="lg">
-            <Txt k="consent.verifyLater" />
-          </Chip>
+          {check && (
+            <span data-ledger-check={check.intact ? "intact" : "broken"} data-broken-row={check.intact ? undefined : check.row}>
+              <Chip variant={check.intact ? "positive" : "warn"} size="lg">
+                {check.intact ? <Txt k="consent.intact" vars={{ n: String(check.entries) }} /> : <Txt k="consent.broken" vars={{ n: String(check.row) }} />}
+              </Chip>
+            </span>
+          )}
         </div>
+        <p className="mt-2 text-[18px] text-ink">
+          <Txt k="consent.sealNote" />
+        </p>
       </Card>
 
       {active && (

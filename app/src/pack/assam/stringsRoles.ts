@@ -85,7 +85,6 @@ export const stringsRoles: Record<string, Record<Lang, string>> = {
   "consent.act.withdraw": T("Consent withdrawn"),
   "consent.allChoices": T("All choices"),
   "consent.verify": T("Verify the record"),
-  "consent.verifyLater": T("Checking the record's seal comes in a later version (task C1)."),
   "consent.withdraw": T("Withdraw all consent and delete data on this tablet"),
   "consent.withdrawBody": T("This deletes all game results, voice numbers, alerts, family photos and care-lesson progress for this person from this tablet. It cannot be undone. The consent record keeps one line saying consent was withdrawn."),
   "consent.withdrawYes": T("Withdraw and delete"),
@@ -185,5 +184,4 @@ export const stringsRoles: Record<string, Record<Lang, string>> = {
   "sync.size": T("Payload size"),
   "sync.sha": T("SHA-256"),
   "sync.payload": T("Payload"),
-  "sync.cryptoLater": T("Real AES-256-GCM encryption and the SHA-256 seal are added in task C3. Only the health centre's key will open it."),
 };

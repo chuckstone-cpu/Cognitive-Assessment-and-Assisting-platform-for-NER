@@ -1,6 +1,7 @@
 // Checks for task A16 (clinic list and patient record).
 //   npm run test:clinic
 
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
@@ -20,6 +21,7 @@ const check = (name, ok, detail = "") => {
 const info = (label, value) => console.log(`INFO  ${label}: ${typeof value === "string" ? value : JSON.stringify(value)}`);
 
 try {
+  fs.mkdirSync(path.join(appDir, "..", "reports", "C2"), { recursive: true });
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const errors = [];
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
@@ -111,7 +113,16 @@ try {
   await page.getByText("Download .json").click();
   const file = await dl;
   info("download", file.suggestedFilename());
-  check("the record tab shows the placeholder FHIR JSON and downloads it", (await page.locator("[data-fhir-viewer] details").count()) > 3 && file.suggestedFilename().endsWith(".json"));
+  check("the record tab shows the FHIR R4 bundle and downloads it", (await page.locator("[data-fhir-viewer] details").count()) > 3 && file.suggestedFilename().endsWith("-fhir-r4.json"));
+  const downloaded = JSON.parse(fs.readFileSync(await file.path(), "utf8"));
+  const types = downloaded.entry.map((e) => e.resource.resourceType);
+  info("C2: downloaded bundle", { type: downloaded.type, resources: types.length, kinds: [...new Set(types)] });
+  const urls = new Set(downloaded.entry.map((e) => e.fullUrl));
+  const refs = JSON.stringify(downloaded).match(/"reference":"([^"]+)"/g).map((r) => r.slice(13, -1));
+  check("C2: the downloaded bundle is a collection whose references all resolve, with no LOINC or SNOMED", downloaded.type === "collection" && refs.every((r) => urls.has(r)) && !/loinc\.org|snomed\.info/.test(JSON.stringify(downloaded)));
+  // Expand the Patient and the report for the screenshot.
+  await page.evaluate(() => document.querySelectorAll("[data-fhir-viewer] details").forEach((d, i) => i < 40 && (d.open = true)));
+  await page.screenshot({ path: path.join(appDir, "..", "reports", "C2", "01-record-tab-fhir.png") });
   await page.fill("#notes", "Review at next PHC visit.");
   await page.waitForTimeout(400);
   await page.reload({ waitUntil: "networkidle" });

@@ -1,9 +1,10 @@
 import { ArrowLeft, Download, Info, TriangleAlert } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Area, CartesianGrid, ComposedChart, Line, LineChart, ReferenceArea, ReferenceDot, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { Button, Card, Chip, RoleShell, Tabs } from "@/design";
-import { db, DOMAIN_MAX, DOMAINS, type AcousticRow, type Domain } from "@/data";
+import { db, demoNow, DOMAIN_MAX, DOMAINS, timeKey, type AcousticRow, type Domain } from "@/data";
+import { buildFhirBundle, type FhirBundle } from "@/sync/fhir";
 import { cutoffFor, MAX_TOTAL, screen } from "@/engine/rudas";
 import { useLang, useT } from "@/i18n";
 import { usePack } from "@/pack";
@@ -280,40 +281,25 @@ function Voice({ rec }: { rec: PatientRecord }) {
   );
 }
 
-/** Placeholder FHIR R4 shape for Phase A (task C2 builds and validates the real bundle). */
-function placeholderBundle(rec: PatientRecord, stateName: string) {
-  const pid = `patient-${rec.patient.id}`;
-  return {
-    resourceType: "Bundle",
-    type: "collection",
-    meta: { tag: [{ code: "placeholder", display: "Phase A placeholder; the validated bundle is built in task C2" }] },
-    entry: [
-      {
-        resource: {
-          resourceType: "Patient",
-          id: pid,
-          identifier: [{ system: "https://healthid.ndhm.gov.in", value: rec.patient.abha }],
-          name: [{ text: rec.patient.name.en }],
-          gender: rec.patient.sex,
-          birthDate: String(rec.patient.birthYear),
-          address: [{ district: rec.patient.district, state: stateName }],
-        },
-      },
-      ...(rec.check
-        ? DOMAINS.map((d) => ({
-            resource: {
-              resourceType: "Observation",
-              status: "final",
-              category: [{ coding: [{ code: "survey" }] }],
-              code: { coding: [{ system: "https://xoworoni.example/CodeSystem/rudas-proxy", code: d }], text: `RUDAS-style digital proxy: ${d}` },
-              subject: { reference: `Patient/${pid}` },
-              effectiveDateTime: rec.check!.date,
-              valueInteger: rec.check!.domains[d]?.score ?? null,
-            },
-          }))
-        : []),
-    ],
-  };
+/** The FHIR input for the record: the latest weekly check, its ability estimates and voice numbers, and consent. */
+async function recordFhir(rec: PatientRecord, stateName: string, clinicName: string, disclaimer: string): Promise<FhirBundle> {
+  const check = rec.check;
+  const [abilities, acoustics] = check
+    ? await Promise.all([db.abilities.where("sessionId").equals(check.id).toArray(), db.acoustics.where("sessionId").equals(check.id).toArray()])
+    : [[], []];
+  const acoustic = acoustics.find((a) => a.source !== "album") ?? rec.acoustics.at(-1) ?? null;
+  return buildFhirBundle({
+    patient: rec.patient,
+    stateName,
+    session: check,
+    abilities,
+    acoustic,
+    consent: rec.consent,
+    guardianName: rec.guardian?.name,
+    clinicName,
+    disclaimer,
+    generatedAt: timeKey(demoNow()),
+  });
 }
 
 function JsonNode({ name, value, depth }: { name: string; value: unknown; depth: number }) {
@@ -340,7 +326,10 @@ function JsonNode({ name, value, depth }: { name: string; value: unknown; depth:
 function Record({ rec }: { rec: PatientRecord }) {
   const { t, tr } = useT();
   const pack = usePack();
-  const bundle = useMemo(() => placeholderBundle(rec, pack.name.en), [rec, pack.name.en]);
+  const [bundle, setBundle] = useState<FhirBundle | null>(null);
+  useEffect(() => {
+    void recordFhir(rec, pack.name.en, pack.demo.clinic.name, pack.strings["c.disclaimer"].en).then(setBundle);
+  }, [rec, pack]);
   const [notes, setNotes] = useState<string | null>(null);
   const key = `notes:${rec.patient.id}`;
   useEffect(() => {
@@ -350,7 +339,7 @@ function Record({ rec }: { rec: PatientRecord }) {
     const url = URL.createObjectURL(new Blob([JSON.stringify(bundle, null, 2)], { type: "application/fhir+json" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${rec.patient.id}-fhir-placeholder.json`;
+    a.download = `${rec.patient.id}-fhir-r4.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -362,16 +351,15 @@ function Record({ rec }: { rec: PatientRecord }) {
           <h2 className="text-[20px] font-bold text-ink">
             <Txt k="c.fhir" />
           </h2>
-          <Button icon={Download} onPress={download} lang={tr("c.download").lang}>
+          <Button icon={Download} onPress={download} disabled={!bundle} lang={tr("c.download").lang}>
             {t("c.download")}
           </Button>
         </div>
-        <p className="mb-2 flex items-center gap-2 text-[15px] text-ink">
-          <Chip variant="info">placeholder</Chip>
-          <Txt k="c.fhirPlaceholder" />
+        <p className="mb-2 text-[15px] text-ink">
+          <Txt k="c.fhirNote" />
         </p>
         <div className="max-h-[460px] overflow-auto rounded-medium border border-line bg-surface p-3 font-mono text-[14px] text-ink" data-fhir-viewer>
-          <JsonNode name="Bundle" value={bundle} depth={0} />
+          {bundle && <JsonNode name="Bundle" value={bundle} depth={0} />}
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <UncalibratedChip />

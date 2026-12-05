@@ -92,6 +92,8 @@ export function stopSpeaking(): void {
  */
 export function speak(opts: { packId: string; key: string; text: string; lang: Lang; recorded?: boolean }): void {
   stopSpeaking();
+  // Development only: the keys spoken so far, so a test can check the audio script lists them all (task C4).
+  if (import.meta.env.DEV) window.__xoworoni?.spoken?.add(opts.key);
   const mine = ++token;
   // Browsers refuse vibration before the first touch on the page, so only ask once there has been one.
   if (prefs.vibrate && (navigator.userActivation?.hasBeenActive ?? true)) {

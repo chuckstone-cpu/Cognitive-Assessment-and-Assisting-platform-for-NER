@@ -6,6 +6,7 @@ import {
   clearAll,
   dataFingerprint,
   db,
+  forgetClinicKey,
   markTaught,
   seedDatabase,
   summarise,
@@ -114,6 +115,7 @@ export function ConsolePage() {
           <div className="mb-4 flex flex-wrap gap-3">
             <Button variant="secondary" icon={Trash2} onPress={() => run("reset", async () => {
               await clearAll();
+              forgetClinicKey();
               demo.resetDemo();
               setFingerprint(null);
             })}>
